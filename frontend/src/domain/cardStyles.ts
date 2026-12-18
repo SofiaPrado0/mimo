@@ -1,0 +1,21 @@
+export const styleIds = [
+  'purple',
+  'graphite',
+  'orange',
+  'blue',
+  'red',
+  'green',
+  'pink',
+  'silver',
+  'navy',
+  'yellow',
+  'gold',
+  'wine',
+  'aurora',
+  'lavender',
+  'turquoise',
+  'garden',
+  'black',
+  'white',
+] as const
+export type CardStyleId = (typeof styleIds)[number]

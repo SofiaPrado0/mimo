@@ -1,0 +1,9 @@
+{
+  "prettier.prettierPath": "./frontend/node_modules/prettier/index.mjs",
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
+}
