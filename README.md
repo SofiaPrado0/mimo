@@ -18,4 +18,3 @@ cd backend
 dotnet run --project src/Mimo.Api
 ```
 
-O aplicativo continua usando dados locais. A API pode iniciar sem um banco configurado.
