@@ -1,20 +1,25 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useReducer,
+  useRef,
   useState,
-  type Dispatch,
   type PropsWithChildren,
 } from 'react'
 import { familyReducer, initialFamily, type FamilyAction } from '@/domain/family'
 import type { Family } from '@/domain/models'
 import { loadFamily, persistFamily } from '@/data/familyStorage'
+import { conectarLocal, sessionExpiresAt } from '@/api/client'
+import { synchronizeFamily, synchronizeProfileAction } from '@/api/familySync'
 
 interface FamilyStore {
   family: Family
-  dispatch: Dispatch<FamilyAction>
+  dispatch: (action: FamilyAction) => Promise<boolean>
+  synchronizeRemote: (family?: Family) => Promise<boolean>
   warning: string
+  dismissWarning: () => void
 }
 
 const Context = createContext<FamilyStore | null>(null)
@@ -50,24 +55,95 @@ export function FamilyProvider({ children }: PropsWithChildren) {
 }
 
 function LocalFamily({ initial, children }: PropsWithChildren<{ initial: StorageStatus }>) {
-  const [family, dispatch] = useReducer(familyReducer, initial.data)
-  const [warning, setWarning] = useState(
+  const [family, reducerDispatch] = useReducer(familyReducer, initial.data)
+  const [storageWarning, setStorageWarning] = useState(
     initial.readable ? '' : 'Não foi possível ler os dados locais. Esta sessão é temporária.',
   )
+  const [apiWarning, setApiWarning] = useState('')
+  const latestFamily = useRef(family)
+  const queue = useRef(Promise.resolve())
+
+  useEffect(() => {
+    latestFamily.current = family
+  }, [family])
+
+  const dispatch = useCallback((action: FamilyAction) => {
+    const operation = queue.current
+      .then(async () => {
+        const current = latestFamily.current
+        const next = familyReducer(current, action)
+        if (sessionExpiresAt()) await synchronizeProfileAction(current, next, action)
+        latestFamily.current = next
+        reducerDispatch(action)
+        setApiWarning('')
+        return true
+      })
+      .catch((reason: unknown) => {
+        setApiWarning(
+          reason instanceof Error
+            ? reason.message
+            : 'Não foi possível salvar as alterações na API.',
+        )
+        return false
+      })
+    queue.current = operation.then(() => undefined)
+    return operation
+  }, [])
+
+  const synchronizeRemote = useCallback((requestedFamily?: Family) => {
+    const operation = queue.current
+      .then(async () => {
+        await conectarLocal()
+        const synchronized = await synchronizeFamily(requestedFamily ?? latestFamily.current)
+        latestFamily.current = synchronized
+        reducerDispatch({ type: 'replaceFamily', family: synchronized })
+        setApiWarning('')
+        return true
+      })
+      .catch((reason: unknown) => {
+        setApiWarning(
+          reason instanceof Error ? reason.message : 'Não foi possível sincronizar com a API.',
+        )
+        return false
+      })
+    queue.current = operation.then(() => undefined)
+    return operation
+  }, [])
+
+  useEffect(() => {
+    void synchronizeRemote()
+  }, [synchronizeRemote])
+
   useEffect(() => {
     if (!initial.readable || family === initial.data) return
     let current = true
     persistFamily(family)
       .then(() => {
-        if (current) setWarning('')
+        if (current) setStorageWarning('')
       })
       .catch(() => {
         if (current)
-          setWarning('Não foi possível salvar neste aparelho. As mudanças podem se perder.')
+          setStorageWarning('Não foi possível salvar neste aparelho. As mudanças podem se perder.')
       })
     return () => {
       current = false
     }
   }, [family, initial])
-  return <Context.Provider value={{ family, dispatch, warning }}>{children}</Context.Provider>
+  const warning = apiWarning || storageWarning
+  return (
+    <Context.Provider
+      value={{
+        family,
+        dispatch,
+        synchronizeRemote,
+        warning,
+        dismissWarning: () => {
+          setApiWarning('')
+          setStorageWarning('')
+        },
+      }}
+    >
+      {children}
+    </Context.Provider>
+  )
 }

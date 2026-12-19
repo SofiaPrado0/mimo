@@ -13,6 +13,7 @@ import { useFamily } from '@/state/FamilyProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { themeList } from '@/theme/themes'
+import { ApiConnection } from './ApiConnection'
 import { shareKit } from './shareKit'
 
 export function SettingsSheet() {
@@ -22,11 +23,12 @@ export function SettingsSheet() {
   const [reset, setReset] = useState<'clear' | 'demo'>()
   const [error, setError] = useState('')
 
-  function replaceData() {
-    dispatch({
+  async function replaceData() {
+    const saved = await dispatch({
       type: 'replaceLedger',
       ledger: reset === 'clear' ? emptyLedger() : mockLedger(today),
     })
+    if (!saved) return
     changeMonth(monthOf(today))
     navigate('home')
   }
@@ -55,9 +57,8 @@ export function SettingsSheet() {
               key={theme.id}
               accessibilityLabel={theme.title}
               accessibilityState={{ selected }}
-              onPress={() => {
-                dispatch({ type: 'changeTheme', themeId: theme.id })
-                close()
+              onPress={async () => {
+                if (await dispatch({ type: 'changeTheme', themeId: theme.id })) close()
               }}
               style={[
                 styles.item,
@@ -96,9 +97,11 @@ export function SettingsSheet() {
         }
       />
       <ErrorMessage message={error} />
+      <ApiConnection />
       <Typography variant="display">Dados do protótipo</Typography>
       <Typography variant="caption">
-        As alterações ficam neste aparelho. Use dados fictícios para testar.
+        Uma cópia fica neste aparelho; conectado, o Mimo também envia as alterações à API. Use dados
+        fictícios para testar.
       </Typography>
       <View style={styles.links}>
         <Button title="Começar do zero" kind="link" onPress={() => setReset('clear')} />

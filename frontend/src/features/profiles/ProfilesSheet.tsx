@@ -20,13 +20,12 @@ export function ProfilesSheet() {
   const [name, setName] = useState(profile.name)
   const [error, setError] = useState('')
 
-  function rename() {
+  async function rename() {
     const clean = name.trim().replace(/\s+/g, ' ')
     if (!clean) return setError('Informe um nome ou apelido.')
     if (isNameTaken(family.profiles, clean, profile.id))
       return setError('Esse nome já está em uso.')
-    dispatch({ type: 'renameProfile', name: clean })
-    close()
+    if (await dispatch({ type: 'renameProfile', name: clean })) close()
   }
 
   if (editing)
@@ -55,7 +54,7 @@ export function ProfilesSheet() {
               key={person.id}
               onPress={() => {
                 close()
-                dispatch({ type: 'selectProfile', id: person.id })
+                void dispatch({ type: 'selectProfile', id: person.id })
               }}
               accessibilityLabel={person.name}
               accessibilityState={{ selected: active }}

@@ -37,11 +37,10 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   const preview = calculateBudget(month, today, entries, nextPlan)
   const presets = [5, 10, 20].filter((rate) => Math.floor((budget.income * rate) / 100) > 0)
   const confirmLabel = budget.past ? 'Comparar com a meta' : 'Ativar modo economia'
-  function submit() {
+  async function submit() {
     if (!targetCents) return setError('Informe uma meta entre R$ 0,01 e R$ 9.999.999,99.')
     if (pending === null) return setError('Confira o valor das contas que faltam.')
-    dispatch({ type: 'setPlan', month, plan: nextPlan })
-    onFinish()
+    if (await dispatch({ type: 'setPlan', month, plan: nextPlan })) onFinish()
   }
   return (
     <Sheet title={plan ? 'Editar meta' : 'Modo economia'} onBack={plan ? onFinish : undefined}>

@@ -1,9 +1,20 @@
-import type { Card, Family, Ledger, Profile, SavingsPlan, ThemeId, Transaction } from './models'
+import type {
+  Card,
+  Family,
+  InstallmentPurchase,
+  Ledger,
+  Profile,
+  SavingsPlan,
+  ThemeId,
+  Transaction,
+} from './models'
+import { createInstallments } from './installments'
 
 export const initialFamily: Family = { activeId: null, profiles: [] }
 
 export type FamilyAction =
   | { type: 'addProfile'; profile: Profile }
+  | { type: 'replaceFamily'; family: Family }
   | { type: 'selectProfile'; id: string }
   | { type: 'renameProfile'; name: string }
   | { type: 'changeTheme'; themeId: ThemeId }
@@ -11,6 +22,8 @@ export type FamilyAction =
   | { type: 'removeCard'; id: string }
   | { type: 'saveTransaction'; transaction: Transaction }
   | { type: 'removeTransaction'; id: string }
+  | { type: 'saveInstallmentPurchase'; purchase: InstallmentPurchase }
+  | { type: 'removeInstallmentPurchase'; id: string }
   | { type: 'setPlan'; month: string; plan?: SavingsPlan }
   | { type: 'replaceLedger'; ledger: Ledger }
 
@@ -20,7 +33,22 @@ function upsert<T extends { id: string }>(items: T[], entry: T) {
   return [entry, ...items]
 }
 
-type ProfileAction = Exclude<FamilyAction, { type: 'selectProfile' | 'addProfile' }>
+function unlinkCard(transaction: Transaction, cardId: string): Transaction {
+  const updated = { ...transaction, paymentId: 'none' }
+  if (transaction.paymentId === cardId) {
+    delete updated.installmentGroupId
+    delete updated.installmentNumber
+    delete updated.installmentCount
+    delete updated.purchaseDate
+    delete updated.purchaseTotalCents
+  }
+  return updated
+}
+
+type ProfileAction = Exclude<
+  FamilyAction,
+  { type: 'selectProfile' | 'addProfile' | 'replaceFamily' }
+>
 
 function updateProfile(profile: Profile, action: ProfileAction): Profile {
   switch (action.type) {
@@ -34,14 +62,32 @@ function updateProfile(profile: Profile, action: ProfileAction): Profile {
       return {
         ...profile,
         cards: profile.cards.filter((card) => card.id !== action.id),
-        transactions: profile.transactions.map((t) =>
-          t.paymentId === action.id ? { ...t, paymentId: 'none' } : t,
-        ),
+        transactions: profile.transactions.map((transaction) => unlinkCard(transaction, action.id)),
       }
     case 'saveTransaction':
       return { ...profile, transactions: upsert(profile.transactions, action.transaction) }
     case 'removeTransaction':
       return { ...profile, transactions: profile.transactions.filter((t) => t.id !== action.id) }
+    case 'saveInstallmentPurchase': {
+      const card = profile.cards.find((item) => item.id === action.purchase.cardId)
+      if (!card) return profile
+      return {
+        ...profile,
+        transactions: [
+          ...profile.transactions.filter(
+            (transaction) => transaction.installmentGroupId !== action.purchase.id,
+          ),
+          ...createInstallments(action.purchase, card),
+        ],
+      }
+    }
+    case 'removeInstallmentPurchase':
+      return {
+        ...profile,
+        transactions: profile.transactions.filter(
+          (transaction) => transaction.installmentGroupId !== action.id,
+        ),
+      }
     case 'setPlan': {
       const plans = { ...profile.plans }
       if (action.plan) plans[action.month] = action.plan
@@ -54,6 +100,7 @@ function updateProfile(profile: Profile, action: ProfileAction): Profile {
 }
 
 export function familyReducer(family: Family, action: FamilyAction): Family {
+  if (action.type === 'replaceFamily') return action.family
   if (action.type === 'addProfile')
     return { activeId: action.profile.id, profiles: [...family.profiles, action.profile] }
   if (action.type === 'selectProfile') {

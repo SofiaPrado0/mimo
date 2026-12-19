@@ -4,9 +4,10 @@ import { EmptyState } from '@/components/EmptyState'
 import { Field } from '@/components/Fields'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Select, type Choice } from '@/components/Select'
-import { categories, type EntryType } from '@/domain/categories'
+import { type EntryType } from '@/domain/categories'
 import { displayDate } from '@/domain/dates'
 import { filterEntries } from '@/domain/ledger'
+import { useCategories } from '@/state/CategoriesProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { TransactionRow } from './TransactionRow'
 
@@ -18,8 +19,9 @@ const types: Choice<EntryType | ''>[] = [
 
 function TransactionFilters() {
   const { profile, filters, setFilters } = useWorkspace()
+  const { labelFor } = useCategories()
   const label = filters.category
-    ? categories[filters.category].label
+    ? labelFor(filters.category)
     : filters.date
       ? displayDate(filters.date)
       : ''

@@ -3,8 +3,9 @@ import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Select } from '@/components/Select'
 import { Typography } from '@/components/Typography'
-import { categories, categoriesFor, type CategoryId, type EntryType } from '@/domain/categories'
+import { type CategoryId, type EntryType } from '@/domain/categories'
 import { paymentName } from '@/domain/ledger'
+import { categoriesOfType, useCategories } from '@/state/CategoriesProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { cardStyles } from '@/theme/cardStyles'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -42,17 +43,32 @@ export function TypeSwitch({ selected, onChange }: ChoiceProps<EntryType>) {
 }
 
 export function ExpenseCategory({ selected, onChange }: ChoiceProps<CategoryId>) {
-  const options = categoriesFor('expense').map((id) => ({ value: id, label: categories[id].label }))
-  return <Select label="Categoria" selected={selected} onChange={onChange} options={options} />
+  const { colors } = useTheme()
+  const { items, source } = useCategories()
+  const options = categoriesOfType(items, 'expense').map(({ id, label }) => ({
+    value: id,
+    label,
+  }))
+  return (
+    <View style={styles.group}>
+      <Select label="Categoria" selected={selected} onChange={onChange} options={options} />
+      {source === 'local' && (
+        <Typography variant="caption" color={colors.muted}>
+          API indisponível; usando categorias locais.
+        </Typography>
+      )}
+    </View>
+  )
 }
 
 export function IncomeCategories({ selected, onChange }: ChoiceProps<CategoryId>) {
   const { colors } = useTheme()
+  const { items, source } = useCategories()
   return (
     <View style={styles.group}>
       <Typography variant="label">Categoria da entrada</Typography>
       <View style={styles.grid}>
-        {categoriesFor('income').map((id) => (
+        {categoriesOfType(items, 'income').map(({ id, label }) => (
           <View key={id} style={styles.cell}>
             <Tap
               accessibilityState={{ selected: selected === id }}
@@ -67,12 +83,17 @@ export function IncomeCategories({ selected, onChange }: ChoiceProps<CategoryId>
             >
               <CategoryBadge id={id} size={26} />
               <Typography variant="small" color={colors.ink} fit>
-                {categories[id].label}
+                {label}
               </Typography>
             </Tap>
           </View>
         ))}
       </View>
+      {source === 'local' && (
+        <Typography variant="caption" color={colors.muted}>
+          API indisponível; usando categorias locais.
+        </Typography>
+      )}
     </View>
   )
 }

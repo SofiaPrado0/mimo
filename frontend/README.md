@@ -1,13 +1,14 @@
 # Mimo · Frontend
 
-Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O frontend funciona com dados fictícios e armazenamento local. As telas usam componentes nativos e os mesmos temas do protótipo.
+Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O app mantém uma cópia local e, quando conectado, sincroniza perfis e dados financeiros com a API ASP.NET Core. As categorias são carregadas da API e usam uma cópia local se ela estiver indisponível.
 
 ## Rodar o projeto
 
 Use o Node.js 24 LTS atualizado e o npm. O arquivo `.nvmrc` seleciona a versão 24 em ambientes com nvm.
 
-1. Abra a pasta `mimo/frontend`, onde fica o `package.json`.
-2. Execute os comandos abaixo no terminal.
+1. Inicie a API em um terminal, seguindo as instruções de [backend](../backend/README.md).
+2. Em outro terminal, abra a pasta `mimo/frontend`, onde fica o `package.json`.
+3. Execute os comandos abaixo no terminal. Com o backend ativo no mesmo computador, o app conecta e sincroniza automaticamente.
 
 ```sh
 npm ci
@@ -16,16 +17,17 @@ npm start
 
 No celular, use o Expo Go compatível com o SDK 58. Mantenha o computador e o aparelho na mesma rede. Leia o QR Code pelo Expo Go no Android ou pela Câmera no iPhone. Se a versão do Expo Go instalada não aceitar o SDK 58, confira a compatibilidade em [expo.dev/go](https://expo.dev/go) ou execute `npm run web` para testar no navegador.
 
-O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS e `w` para a web. Nenhum servidor de API, token ou arquivo `.env` é necessário.
+O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS e `w` para a web. Por padrão, o app busca a API em `http://localhost:5050`. Para outra URL, defina `EXPO_PUBLIC_API_URL` antes de iniciar o Expo. No celular físico, `localhost` aponta para o próprio celular; o acesso pela rede local requer configurar a URL e HTTPS no ambiente de desenvolvimento.
 
 ## Primeiro passeio
 
 1. Escolha um tema e toque em **Explorar com exemplos**. O perfil Exemplo traz dois cartões e lançamentos do mês atual e do anterior. O saldo inicial do mês é **R$ 2.840,50**.
 2. Em **Modo economia**, selecione **10%** e informe **300** nas contas que faltam. Com os exemplos, sobram **R$ 2.020,50** no mês após a meta. Em **Essa compra cabe?**, teste um valor sem criar uma despesa.
 3. Toque em **+** para registrar uma saída. Marque **Conta prevista na meta** quando pagar uma conta já incluída na previsão. O valor reservado diminui à medida que os pagamentos são registrados.
-4. Em **Cartões**, escolha entre 18 estampas. Use apenas apelidos. O app não solicita número, validade ou código de segurança.
-5. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.
-6. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema e permite restaurar os exemplos ou zerar o perfil ativo, após confirmação.
+4. Em **Cartões**, escolha entre 18 estampas, classifique cada cartão como débito ou crédito e configure fechamento e vencimento para crédito. A fatura mostra as compras pelo mês de vencimento. Use apenas apelidos; o app não solicita número, validade ou código de segurança.
+5. Ao registrar uma despesa em cartão de crédito, escolha a quantidade de parcelas para criar uma compra parcelada. As parcelas são mensais e sem juros; editar ou excluir a compra atualiza ou remove o grupo inteiro.
+6. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.
+7. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema e permite restaurar os exemplos ou zerar o perfil ativo, após confirmação.
 
 ## Onde alterar
 
@@ -54,10 +56,11 @@ O app usa as imagens em `assets/themes`, `assets/cards` e `assets/categories`. P
 ## Dados e limites
 
 - Os perfis locais compartilham o aparelho. Qualquer pessoa com acesso ao app pode alternar entre eles. O armazenamento usa AsyncStorage sem criptografia. Use dados fictícios.
-- Os dados ficam na instalação do app ou no navegador em uso. Limpar o armazenamento pode apagar os perfis. Não há sincronização entre dispositivos nem importação automática do protótipo HTML.
+- Os dados ficam na instalação do app ou no navegador em uso e também são enviados à API quando o aparelho está conectado. Ao conectar, os dados locais são enviados e os dados remotos são carregados; alterações feitas sem conexão são enviadas na próxima sincronização. A sessão expira após 30 minutos ou quando a API reinicia.
 - Os valores são inteiros em centavos. Datas usam o calendário local e as metas são identificadas pelo mês e pelo perfil.
+- A primeira migration SQL habilita a configuração de cartões e as compras parceladas; cartões preexistentes começam como débito e podem ser reclassificados em **Cartões**. Faturas exibem valores e vencimentos, sem registrar pagamento nesta etapa.
 - O saldo do início considera os lançamentos do mês selecionado. A sugestão de economia do mês atual só conta entradas recebidas até hoje e já desconta as saídas registradas, a meta e as contas restantes. O valor livre no início do dia é dividido pelos dias restantes, incluindo hoje. As compras do dia reduzem a sugestão. O app não movimenta dinheiro.
-- O app ainda usa apenas armazenamento local. A [API em C#](../backend/README.md) é independente e ainda não recebe dados do app.
+- A conexão local automática só funciona em desenvolvimento no mesmo computador; para celular físico, configure rede e HTTPS.
 
 ## Verificar e formatar
 

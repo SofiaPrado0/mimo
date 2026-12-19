@@ -58,6 +58,55 @@ test('remover o cartão conserva os gastos, agora sem vínculo', () => {
   assert.equal(alice.transactions[0].paymentId, 'purple')
 })
 
+test('salva e remove todas as parcelas e conserva os gastos ao remover o cartão', () => {
+  const creditCard = {
+    id: 'credit-card',
+    name: 'Crédito',
+    styleId: 'purple' as const,
+    type: 'credit' as const,
+    closingDay: 20,
+    dueDay: 5,
+  }
+  const purchase = {
+    id: 'purchase',
+    cardId: creditCard.id,
+    date: '2026-12-21',
+    description: 'Notebook',
+    categoryId: 'shopping' as const,
+    totalCents: 10001,
+    count: 3,
+  }
+  const initial = familyReducer(initialFamily, {
+    type: 'addProfile',
+    profile: { ...alice, cards: [...alice.cards, creditCard] },
+  })
+  const saved = familyReducer(initial, { type: 'saveInstallmentPurchase', purchase })
+  const installments = saved.profiles[0].transactions.filter(
+    (transaction) => transaction.installmentGroupId === purchase.id,
+  )
+  assert.equal(installments.length, 3)
+  assert.equal(installments.reduce((sum, transaction) => sum + transaction.amountCents, 0), 10001)
+
+  const removedCard = familyReducer(saved, { type: 'removeCard', id: creditCard.id })
+  const unlinked = removedCard.profiles[0].transactions.filter(
+    (transaction) => transaction.id.startsWith(`${purchase.id}-`),
+  )
+  assert.equal(unlinked.length, 3)
+  assert.ok(unlinked.every((transaction) => transaction.paymentId === 'none'))
+  assert.ok(unlinked.every((transaction) => transaction.installmentGroupId === undefined))
+
+  const removedPurchase = familyReducer(saved, {
+    type: 'removeInstallmentPurchase',
+    id: purchase.id,
+  })
+  assert.equal(
+    removedPurchase.profiles[0].transactions.some(
+      (transaction) => transaction.installmentGroupId === purchase.id,
+    ),
+    false,
+  )
+})
+
 test('limpar exemplos afeta só o perfil em uso e preserva seu nome e tema', () => {
   const family = apply(
     { type: 'addProfile', profile: bruno },

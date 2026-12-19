@@ -2,11 +2,15 @@ import type { CardStyleId } from './cardStyles'
 import type { CategoryId } from './categories'
 
 export type ThemeId = 'snoopy' | 'kitty' | 'happy' | 'spider'
+export type CardType = 'credit' | 'debit'
 
 export interface Card {
   id: string
   name: string
   styleId: CardStyleId
+  type?: CardType
+  closingDay?: number
+  dueDay?: number
 }
 
 export interface Transaction {
@@ -17,6 +21,22 @@ export interface Transaction {
   paymentId: string
   amountCents: number
   billPlanId?: string
+  invoiceDueDate?: string
+  installmentGroupId?: string
+  installmentNumber?: number
+  installmentCount?: number
+  purchaseDate?: string
+  purchaseTotalCents?: number
+}
+
+export interface InstallmentPurchase {
+  id: string
+  cardId: string
+  date: string
+  description: string
+  categoryId: CategoryId
+  totalCents: number
+  count: number
 }
 
 export interface SavingsPlan {

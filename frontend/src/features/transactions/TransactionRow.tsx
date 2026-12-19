@@ -1,10 +1,10 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Tap } from '@/components/Button'
 import { Typography } from '@/components/Typography'
-import { categories } from '@/domain/categories'
 import { shortDay } from '@/domain/dates'
 import { isIncome, paymentName } from '@/domain/ledger'
 import type { Transaction } from '@/domain/models'
+import { useCategories } from '@/state/CategoriesProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { cardStyles } from '@/theme/cardStyles'
@@ -13,10 +13,11 @@ import { CategoryBadge } from './CategoryBadge'
 export function TransactionRow({ entry }: { entry: Transaction }) {
   const { profile, today, money, hidden, open } = useWorkspace()
   const { colors } = useTheme()
+  const { labelFor } = useCategories()
   const compact = useWindowDimensions().width < 365
   const card = profile.cards.find((item) => item.id === entry.paymentId)
   const incoming = isIncome(entry)
-  const category = categories[entry.categoryId].label
+  const category = labelFor(entry.categoryId)
   const method = paymentName(entry.paymentId, profile.cards)
   const prefix = incoming && category !== entry.description ? category + ' · ' : ''
   const sign = hidden ? '' : incoming ? '+ ' : '− '
@@ -42,7 +43,12 @@ export function TransactionRow({ entry }: { entry: Transaction }) {
             {prefix}
             {method}
           </Typography>
-          <Typography variant="small">· {shortDay(entry.date, today)}</Typography>
+          <Typography variant="small">
+            ·{' '}
+            {entry.installmentGroupId
+              ? `Parcela ${entry.installmentNumber}/${entry.installmentCount} · ${shortDay(entry.date, today)}`
+              : shortDay(entry.date, today)}
+          </Typography>
         </View>
       </View>
       <Typography

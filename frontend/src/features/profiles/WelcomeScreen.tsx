@@ -28,22 +28,38 @@ interface Props {
 }
 
 export function WelcomeScreen({ current, onFinish }: Props) {
-  const { family, dispatch } = useFamily()
+  const { family, synchronizeRemote } = useFamily()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const [themeId, setThemeId] = useState<ThemeId>(current?.themeId ?? 'kitty')
   const { height } = useWindowDimensions()
   const compact = height < 770
   const { colors, art } = themes[themeId]
 
-  function create(demo = false) {
+  async function create(demo = false) {
+    if (saving) return
     const clean = demo ? 'Exemplo' : name.trim().replace(/\s+/g, ' ')
     if (!clean) return setError('Digite seu nome ou apelido.')
     if (isNameTaken(family.profiles, clean))
       return setError('Esse nome já está em uso. Tente outro apelido.')
-    const ledger = demo ? mockLedger(localDate()) : emptyLedger()
-    dispatch({ type: 'addProfile', profile: { ...ledger, name: clean, themeId, id: createId() } })
-    onFinish()
+    setSaving(true)
+    setError('')
+    const id = createId()
+    try {
+      const ledger = demo ? mockLedger(localDate()) : emptyLedger()
+      const profile = { ...ledger, name: clean, themeId, id }
+      const synchronized = await synchronizeRemote({
+        ...family,
+        activeId: id,
+        profiles: [...family.profiles, profile],
+      })
+      if (synchronized) onFinish()
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o perfil.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -100,7 +116,7 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                   setName(value)
                   setError('')
                 }}
-                onSubmitEditing={() => create()}
+                onSubmitEditing={() => void create()}
               />
               <View style={styles.options}>
                 <Typography variant="heading">Escolha seu tema</Typography>
@@ -120,14 +136,21 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                 <Button
                   title={current ? 'Criar perfil' : 'Criar meu perfil'}
                   after="next"
-                  onPress={() => create()}
+                  disabled={saving}
+                  onPress={() => void create()}
                 />
                 {!current && (
-                  <Button kind="link" title="Explorar com exemplos" onPress={() => create(true)} />
+                  <Button
+                    kind="link"
+                    title="Explorar com exemplos"
+                    disabled={saving}
+                    onPress={() => void create(true)}
+                  />
                 )}
               </View>
               <Typography center variant="small" style={styles.note}>
-                Os dados ficam neste aparelho. Quem abrir o Mimo pode trocar de perfil sem senha.
+                Perfil e tema são salvos na API ao criar. Ao conectar, cartões, lançamentos e metas
+                também são sincronizados.
               </Typography>
             </View>
           </ScrollView>

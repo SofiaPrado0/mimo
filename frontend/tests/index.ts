@@ -1,3 +1,7 @@
+import './api.test'
+import './familySync.test'
+import './installmentSync.test'
 import './domain.test'
 import './family.test'
+import './installments.test'
 import './savings.test'

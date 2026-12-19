@@ -30,9 +30,8 @@ export function SavingsSheet() {
         message={`Isso remove a meta e a previsão de contas de ${period} deste perfil. Os lançamentos serão mantidos.`}
         action="Desativar neste mês"
         onCancel={details}
-        onConfirm={() => {
-          dispatch({ type: 'setPlan', month })
-          close()
+        onConfirm={async () => {
+          if (await dispatch({ type: 'setPlan', month })) close()
         }}
       />
     )

@@ -3,7 +3,7 @@ import { Button, CircleButton } from '@/components/Button'
 import { EmptyState } from '@/components/EmptyState'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Typography } from '@/components/Typography'
-import { monthName } from '@/domain/dates'
+import { displayDate, monthName } from '@/domain/dates'
 import { total } from '@/domain/ledger'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { useWorkspace } from '@/state/WorkspaceProvider'
@@ -27,7 +27,15 @@ export function CardsScreen() {
     )
   const index = cards.indexOf(card)
   const purchases = entries.filter((t) => t.paymentId === card.id)
+  const invoiceEntries = profile.transactions.filter(
+    (transaction) =>
+      transaction.paymentId === card.id && transaction.invoiceDueDate?.slice(0, 7) === month,
+  )
   const amount = money(total(purchases))
+  const invoiceAmount = money(total(invoiceEntries))
+  const invoiceDueDate =
+    invoiceEntries[0]?.invoiceDueDate ??
+    (card.type === 'credit' && card.dueDay ? `${month}-${String(card.dueDay).padStart(2, '0')}` : '')
   function move(by: number) {
     selectCard(cards[(index + by + cards.length) % cards.length].id)
   }
@@ -64,6 +72,23 @@ export function CardsScreen() {
           </Typography>
         </View>
       </View>
+      {card.type === 'credit' && (
+        <View style={styles.group}>
+          <SectionTitle title={`Fatura · ${monthName(month)}`} sticker="none" />
+          <View style={styles.row}>
+            <Typography variant="caption">
+              {invoiceDueDate ? `Vence em ${displayDate(invoiceDueDate)}` : 'Vencimento não configurado'}
+            </Typography>
+            <Typography variant="amount" fit style={styles.amount}>
+              {invoiceAmount}
+            </Typography>
+          </View>
+          <Typography variant="caption">
+            O total considera as compras com vencimento neste mês. O pagamento da fatura será
+            integrado às contas bancárias em outra etapa.
+          </Typography>
+        </View>
+      )}
       <Button
         title="Registrar gasto"
         icon="plus"

@@ -6,10 +6,10 @@ import { AmountField, Field, ErrorMessage } from '@/components/Fields'
 import { Icon } from '@/components/Icon'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
-import { categories } from '@/domain/categories'
 import { displayDate, monthOf } from '@/domain/dates'
 import { Calendar } from '@/features/calendar/Calendar'
 import type { TransactionRoute } from '@/navigation/routes'
+import { useCategories } from '@/state/CategoriesProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { ExpenseCategory, IncomeCategories, PaymentOptions, TypeSwitch } from './EntryChoices'
 import { ExpenseImpact } from './ExpenseImpact'
@@ -17,6 +17,7 @@ import { useTransactionForm } from './useTransactionForm'
 
 export function TransactionSheet({ route }: { route: TransactionRoute }) {
   const { colors } = useTheme()
+  const { labelFor } = useCategories()
   const form = useTransactionForm(route)
   const [deleting, setDeleting] = useState(false)
   const [dateCursor, setDateCursor] = useState<string>()
@@ -25,9 +26,13 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
   if (entry && deleting)
     return (
       <ConfirmSheet
-        title="Excluir lançamento?"
-        message={`“${entry.description}” será removido do extrato e dos totais do mês.`}
-        action="Excluir lançamento"
+        title={entry.installmentGroupId ? 'Excluir compra parcelada?' : 'Excluir lançamento?'}
+        message={
+          entry.installmentGroupId
+            ? `“${entry.description}” e todas as ${entry.installmentCount} parcelas serão removidas.`
+            : `“${entry.description}” será removido do extrato e dos totais do mês.`
+        }
+        action={entry.installmentGroupId ? 'Excluir compra' : 'Excluir lançamento'}
         onCancel={() => setDeleting(false)}
         onConfirm={form.remove}
       />
@@ -54,8 +59,18 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
     )
 
   return (
-    <Sheet title={entry ? 'Editar lançamento' : 'Novo lançamento'}>
-      <TypeSwitch selected={form.incoming ? 'income' : 'expense'} onChange={form.switchType} />
+    <Sheet
+      title={
+        entry?.installmentGroupId
+          ? 'Editar compra parcelada'
+          : entry
+            ? 'Editar lançamento'
+            : 'Novo lançamento'
+      }
+    >
+      {!entry?.installmentGroupId && (
+        <TypeSwitch selected={form.incoming ? 'income' : 'expense'} onChange={form.switchType} />
+      )}
       <AmountField value={form.value} onChangeText={form.setValue} />
       {form.incoming && <IncomeCategories selected={form.category} onChange={form.setCategory} />}
       <Field
@@ -63,11 +78,11 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
         value={form.description}
         maxLength={60}
         onChangeText={form.setDescription}
-        placeholder={form.incoming ? categories[form.category].label : 'Ex. Cinema'}
+        placeholder={form.incoming ? labelFor(form.category) : 'Ex. Cinema'}
       />
       {!form.incoming && <ExpenseCategory selected={form.category} onChange={form.setCategory} />}
       <View style={styles.date}>
-        <Typography variant="label">Data</Typography>
+        <Typography variant="label">{form.inInstallmentPurchase ? 'Data da compra' : 'Data'}</Typography>
         <Tap
           accessibilityLabel={'Data, ' + displayDate(form.date)}
           onPress={() => setDateCursor(monthOf(form.date))}
@@ -78,9 +93,37 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
         </Tap>
       </View>
       <PaymentOptions selected={form.payment} onChange={form.setPayment} incoming={form.incoming} />
-      {!form.incoming && <ExpenseImpact draft={form.draft} onToggle={form.toggleBill} />}
+      {form.creditCard && (
+        <View style={styles.installments}>
+          <Field
+            label="Quantidade de parcelas"
+            value={form.installmentCount}
+            onChangeText={form.setInstallmentCount}
+            keyboardType="number-pad"
+            maxLength={3}
+            placeholder="1"
+          />
+          <Typography variant="caption">
+            Use 1 para compra à vista ou de 2 a 120 para parcelar sem juros.
+          </Typography>
+        </View>
+      )}
+      {!form.incoming && !form.inInstallmentPurchase && (
+        <ExpenseImpact draft={form.draft} onToggle={form.toggleBill} />
+      )}
       <ErrorMessage message={form.error} />
-      <Button title={entry ? 'Salvar alterações' : 'Salvar lançamento'} onPress={form.save} />
+      <Button
+        title={
+          form.inInstallmentPurchase
+            ? entry
+              ? 'Salvar compra parcelada'
+              : 'Registrar compra parcelada'
+            : entry
+              ? 'Salvar alterações'
+              : 'Salvar lançamento'
+        }
+        onPress={form.save}
+      />
       {entry && (
         <Button title="Excluir lançamento" kind="danger" onPress={() => setDeleting(true)} />
       )}
@@ -89,6 +132,7 @@ export function TransactionSheet({ route }: { route: TransactionRoute }) {
 }
 
 const styles = StyleSheet.create({
+  installments: { gap: 5 },
   date: { gap: 6 },
   dateField: {
     minHeight: 48,
