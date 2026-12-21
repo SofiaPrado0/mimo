@@ -25,7 +25,7 @@ export function Banner({
   return (
     <View style={[styles.banner, { height, backgroundColor: colors.banner }]}>
       {portrait ? (
-        <TalitahBanner />
+        <TalitahBanner calendar={calendar} />
       ) : (
         <>
           <Image source={art.banner} resizeMode="stretch" style={styles.background} />

@@ -6,11 +6,15 @@ const portraitRatio = 608 / 809
 const badgeRatio = 690 / 644
 const trim = 96 / 1800
 
-export function TalitahBanner() {
+export function TalitahBanner({ calendar = false }: { calendar?: boolean }) {
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Image source={art.banner} resizeMode="stretch" style={styles.banner} />
-      <Image source={art.mascot} resizeMode="contain" style={styles.portrait} />
+      <Image
+        source={calendar ? art.calendar : art.banner}
+        resizeMode={calendar ? 'cover' : 'stretch'}
+        style={styles.banner}
+      />
+      {!calendar && <Image source={art.mascot} resizeMode="contain" style={styles.portrait} />}
     </View>
   )
 }

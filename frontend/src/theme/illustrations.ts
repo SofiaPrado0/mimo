@@ -59,7 +59,7 @@ export const illustrations = {
     chart: require('../../assets/themes/talitah/scene.png'),
     first: require('../../assets/themes/talitah/cherries.png'),
     second: require('../../assets/themes/talitah/bow.png'),
-    calendar: require('../../assets/themes/talitah/talitah.png'),
+    calendar: require('../../assets/themes/talitah/calendar.png'),
     brand: require('../../assets/themes/talitah/brand.png'),
     header: require('../../assets/themes/talitah/header.png'),
     wallpaper: require('../../assets/themes/talitah/wallpaper.png'),
