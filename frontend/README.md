@@ -1,6 +1,6 @@
 # Mimo · Frontend
 
-Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O frontend funciona com dados fictícios e armazenamento local. As telas usam componentes nativos e os mesmos temas do protótipo.
+Aplicativo de gestão financeira pessoal em React Native, Expo SDK 58 e TypeScript. O app pode gravar no PostgreSQL pela API do Mimo ou funcionar no modo local com AsyncStorage. As telas usam componentes nativos e os mesmos temas do protótipo.
 
 ## Rodar o projeto
 
@@ -16,16 +16,22 @@ npm start
 
 No celular, use o Expo Go compatível com o SDK 58. Mantenha o computador e o aparelho na mesma rede. Leia o QR Code pelo Expo Go no Android ou pela Câmera no iPhone. Se a versão do Expo Go instalada não aceitar o SDK 58, confira a compatibilidade em [expo.dev/go](https://expo.dev/go) ou execute `npm run web` para testar no navegador.
 
-O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS e `w` para a web. Nenhum servidor de API, token ou arquivo `.env` é necessário.
+O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS e `w` para a web. Sem `EXPO_PUBLIC_API_URL`, o modo local é ativado. Para usar PostgreSQL, siga o [guia da API](../backend/README.md) e configure essa variável antes de iniciar o Expo.
 
 ## Primeiro passeio
 
-1. Escolha um tema e toque em **Explorar com exemplos**. O perfil Exemplo traz dois cartões e lançamentos do mês atual e do anterior. O saldo inicial do mês é **R$ 2.840,50**.
+1. Escolha um tema e toque em **Explorar com exemplos**. O perfil Exemplo traz dois cartões e lançamentos do mês atual e do anterior. O resultado do mês é **R$ 2.840,50**. O saldo de hoje inclui o mês anterior e soma **R$ 5.649,70**. Os exemplos estão disponíveis apenas no modo local.
 2. Em **Modo economia**, selecione **10%** e informe **300** nas contas que faltam. Com os exemplos, sobram **R$ 2.020,50** no mês após a meta. Em **Essa compra cabe?**, teste um valor sem criar uma despesa.
 3. Toque em **+** para registrar uma saída. Marque **Conta prevista na meta** quando pagar uma conta já incluída na previsão. O valor reservado diminui à medida que os pagamentos são registrados.
 4. Em **Cartões**, escolha entre 18 estampas. Use apenas apelidos. O app não solicita número, validade ou código de segurança.
 5. Toque no mês para consultar um dia ou outro período. Abra **Resumo** e toque em uma categoria para conferir seus lançamentos no extrato.
-6. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema e permite restaurar os exemplos ou zerar o perfil ativo, após confirmação.
+6. Use a inicial no topo para criar um perfil vazio ou trocar de pessoa. A paleta troca o tema. No modo local, também permite restaurar os exemplos ou zerar o perfil ativo após confirmação.
+
+## Usar dados existentes
+
+O modo local lê o formato antigo automaticamente e mantém a chave original. Com a API configurada, o seletor exibe os usuários do PostgreSQL. Na tela de criação de perfil, escolha **Importar do aparelho** e confirme para copiar um único usuário ao banco. Se a tela inicial já mostrar um usuário, abra a inicial no topo e escolha **Criar outro perfil** para chegar à importação.
+
+O processo mantém a cópia local intacta e ignora IDs já presentes no banco. Se dois nomes forem iguais, diferencie os apelidos antes de importar. As duas cópias ficam independentes. Uma falha de conexão mantém o formulário aberto. Se houver dúvida sobre uma gravação, selecione o mesmo usuário novamente e confira o extrato.
 
 ## Onde alterar
 
@@ -37,7 +43,8 @@ O Expo CLI também aceita `a` para Android, `i` para o simulador do iOS no macOS
 | `src/components` | Controles de formulário, botões, ícones, tipografia e componentes compartilhados |
 | `src/domain` | Modelos, regras financeiras, filtros, datas e alterações de cada perfil |
 | `src/data/mockLedger.ts` | Cartões e lançamentos fictícios |
-| `src/data/familyStorage.ts` | Leitura e gravação com AsyncStorage |
+| `src/data/userStorage.ts` e `legacy.ts` | Persistência local e migração dos perfis antigos |
+| `src/data/userApi.ts` e `apiCodec.ts` | Requisições à API e correspondência dos códigos do catálogo |
 | `src/state` | Estado dos perfis, da tela atual e da data local |
 | `src/theme` | Cores, fontes e associação dos temas às imagens |
 | `assets` | Marca, cartões, categorias, personagens, adesivos e fontes locais |
@@ -54,10 +61,10 @@ O app usa as imagens em `assets/themes`, `assets/cards` e `assets/categories`. P
 ## Dados e limites
 
 - Os perfis locais compartilham o aparelho. Qualquer pessoa com acesso ao app pode alternar entre eles. O armazenamento usa AsyncStorage sem criptografia. Use dados fictícios.
-- Os dados ficam na instalação do app ou no navegador em uso. Limpar o armazenamento pode apagar os perfis. Não há sincronização entre dispositivos nem importação automática do protótipo HTML.
+- No modo local, os dados ficam na instalação do app ou no navegador em uso. Limpar o armazenamento pode apagar os perfis. Não há sincronização entre dispositivos nem importação automática do protótipo HTML.
 - Os valores são inteiros em centavos. Datas usam o calendário local e as metas são identificadas pelo mês e pelo perfil.
-- O saldo do início considera os lançamentos do mês selecionado. A sugestão de economia do mês atual só conta entradas recebidas até hoje e já desconta as saídas registradas, a meta e as contas restantes. O valor livre no início do dia é dividido pelos dias restantes, incluindo hoje. As compras do dia reduzem a sugestão. O app não movimenta dinheiro.
-- O app ainda usa apenas armazenamento local. A [API em C#](../backend/README.md) é independente e ainda não recebe dados do app.
+- O saldo de hoje inclui os saldos iniciais e o histórico de todas as contas até hoje. O resultado mensal considera o mês selecionado. Transferências não alteram os totais de entradas ou saídas. A sugestão de economia do mês atual só conta entradas recebidas até hoje e já desconta as saídas registradas, a meta e as contas restantes. O valor livre no início do dia é dividido pelos dias restantes, incluindo hoje. As compras do dia reduzem a sugestão. O app não movimenta dinheiro.
+- O modo conectado aguarda a confirmação da API antes de atualizar o extrato. O seletor de usuário não exige senha. Restrinja o acesso à API a pessoas de confiança.
 
 ## Verificar e formatar
 

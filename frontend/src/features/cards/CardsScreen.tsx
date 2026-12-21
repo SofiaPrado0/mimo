@@ -4,13 +4,13 @@ import { EmptyState } from '@/components/EmptyState'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Typography } from '@/components/Typography'
 import { monthName } from '@/domain/dates'
-import { total } from '@/domain/ledger'
+import { balances, involves } from '@/domain/ledger'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { BankCard } from './BankCard'
 
 export function CardsScreen() {
-  const { profile, month, card, entries, open, selectCard, money } = useWorkspace()
+  const { profile, month, card, entries, open, selectCard, money, current } = useWorkspace()
   const cards = profile.cards
   const newCard = () => open({ name: 'card' })
   if (!card)
@@ -19,15 +19,16 @@ export function CardsScreen() {
         <SectionTitle title="Meus cartões" large />
         <EmptyState
           title="Qual se parece com o seu?"
-          description="Escolha uma imagem para identificar suas compras. Você só precisa dar um apelido ao cartão."
+          description="Escolha uma imagem, dê um apelido e informe o saldo inicial se quiser."
           action="Escolher cartão"
           onPress={newCard}
         />
       </>
     )
   const index = cards.indexOf(card)
-  const purchases = entries.filter((t) => t.paymentId === card.id)
-  const amount = money(total(purchases))
+  const movements = entries.filter((t) => involves(t, card.id))
+  const { income, expenses } = balances(movements)
+  const amount = money(current.accounts.get(card.id) ?? 0)
   function move(by: number) {
     selectCard(cards[(index + by + cards.length) % cards.length].id)
   }
@@ -37,6 +38,7 @@ export function CardsScreen() {
         <Button icon="plus" title="Novo cartão" kind="small" onPress={newCard} />
       </SectionTitle>
       <View style={styles.group}>
+        <Typography variant="label">Saldo de hoje</Typography>
         <BankCard styleId={card.styleId} large name={card.name} amount={amount} />
         {cards.length > 1 && (
           <View style={styles.navigation}>
@@ -58,29 +60,43 @@ export function CardsScreen() {
           />
         </SectionTitle>
         <View style={styles.row}>
-          <Typography variant="caption">Gastos em {monthName(month).toLowerCase()}</Typography>
+          <Typography variant="caption">Entradas em {monthName(month).toLowerCase()}</Typography>
           <Typography variant="amount" fit style={styles.amount}>
-            {amount}
+            {money(income)}
+          </Typography>
+        </View>
+        <View style={styles.row}>
+          <Typography variant="caption">Saídas em {monthName(month).toLowerCase()}</Typography>
+          <Typography variant="amount" fit style={styles.amount}>
+            {money(expenses)}
           </Typography>
         </View>
       </View>
       <Button
-        title="Registrar gasto"
+        title="Novo lançamento"
         icon="plus"
         onPress={() => open({ name: 'transaction', paymentId: card.id })}
       />
+      <Button
+        title="Transferir"
+        icon="transfer"
+        kind="secondary"
+        onPress={() => open({ name: 'transaction', type: 'transfer', paymentId: card.id })}
+      />
       <View style={styles.group}>
         <View style={styles.row}>
-          <Typography variant="display">Compras do mês</Typography>
+          <Typography variant="display">Movimentações do mês</Typography>
           <Typography variant="caption">
-            {purchases.length} {purchases.length === 1 ? 'compra' : 'compras'}
+            {movements.length} {movements.length === 1 ? 'registro' : 'registros'}
           </Typography>
         </View>
-        {!purchases.length && (
-          <Typography variant="caption">Nenhuma compra neste cartão no mês selecionado.</Typography>
+        {!movements.length && (
+          <Typography variant="caption">
+            Nenhuma movimentação neste cartão no mês selecionado.
+          </Typography>
         )}
-        {purchases.map((entry) => (
-          <TransactionRow key={entry.id} entry={entry} />
+        {movements.map((entry) => (
+          <TransactionRow key={entry.id} entry={entry} accountId={card.id} />
         ))}
       </View>
     </>

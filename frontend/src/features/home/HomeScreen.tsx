@@ -5,7 +5,6 @@ import { Icon } from '@/components/Icon'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Typography } from '@/components/Typography'
 import { monthName } from '@/domain/dates'
-import { total } from '@/domain/ledger'
 import { BankCard } from '@/features/cards/BankCard'
 import { SavingsLink } from '@/features/savings/SavingsLink'
 import { TransactionRow } from '@/features/transactions/TransactionRow'
@@ -45,7 +44,7 @@ function NewCardButton({ empty }: { empty: boolean }) {
 }
 
 export function HomeScreen() {
-  const { entries, month, profile, money, showCard, navigate, open } = useWorkspace()
+  const { entries, month, profile, money, current, showCard, navigate, open } = useWorkspace()
   const { cards } = profile
   const { height } = useWindowDimensions()
   const compact = height < 700
@@ -55,7 +54,7 @@ export function HomeScreen() {
       <BalanceCard />
       <SavingsLink />
       <View style={{ gap: compact ? 4 : 9 }}>
-        <SectionTitle title="Meus cartões">
+        <SectionTitle title="Saldos dos cartões">
           <Button title="Ver todos" after="next" kind="link" onPress={() => navigate('cards')} />
         </SectionTitle>
         <View style={styles.cards}>
@@ -64,7 +63,7 @@ export function HomeScreen() {
               <BankCard
                 styleId={card.styleId}
                 name={card.name}
-                amount={money(total(entries.filter((t) => t.paymentId === card.id)))}
+                amount={money(current.accounts.get(card.id) ?? 0)}
                 onPress={() => showCard(card.id)}
               />
             </View>

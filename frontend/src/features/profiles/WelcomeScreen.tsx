@@ -13,13 +13,15 @@ import { Button, CircleButton } from '@/components/Button'
 import { Field, ErrorMessage } from '@/components/Fields'
 import { Frame } from '@/components/Frame'
 import { Typography } from '@/components/Typography'
+import { connected } from '@/data/userApi'
 import { mockLedger } from '@/data/mockLedger'
 import { localDate } from '@/domain/dates'
 import { createId, emptyLedger, type Profile, type ThemeId } from '@/domain/models'
 import { isNameTaken } from '@/domain/text'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { themeList, themes } from '@/theme/themes'
+import { ImportLocal } from './ImportLocal'
 import { ThemeTile } from './ThemeTile'
 
 interface Props {
@@ -28,7 +30,7 @@ interface Props {
 }
 
 export function WelcomeScreen({ current, onFinish }: Props) {
-  const { family, dispatch } = useFamily()
+  const { users, dispatch } = useUsers()
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [themeId, setThemeId] = useState<ThemeId>(current?.themeId ?? 'kitty')
@@ -36,13 +38,19 @@ export function WelcomeScreen({ current, onFinish }: Props) {
   const compact = height < 770
   const { colors, art } = themes[themeId]
 
-  function create(demo = false) {
+  async function create(demo = false) {
     const clean = demo ? 'Exemplo' : name.trim().replace(/\s+/g, ' ')
     if (!clean) return setError('Digite seu nome ou apelido.')
-    if (isNameTaken(family.profiles, clean))
+    if (isNameTaken(users.profiles, clean))
       return setError('Esse nome já está em uso. Tente outro apelido.')
     const ledger = demo ? mockLedger(localDate()) : emptyLedger()
-    dispatch({ type: 'addProfile', profile: { ...ledger, name: clean, themeId, id: createId() } })
+    if (
+      !(await dispatch({
+        type: 'addProfile',
+        profile: { ...ledger, name: clean, themeId, id: createId() },
+      }))
+    )
+      return
     onFinish()
   }
 
@@ -87,7 +95,7 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                   {current ? 'Novo perfil' : 'Como você se chama?'}
                 </Typography>
                 <Typography center variant="caption" style={styles.lead}>
-                  Cada pessoa da família tem sua própria agenda.
+                  Seus cartões, saldos e metas ficam no seu perfil.
                 </Typography>
               </View>
               <Field
@@ -122,12 +130,16 @@ export function WelcomeScreen({ current, onFinish }: Props) {
                   after="next"
                   onPress={() => create()}
                 />
-                {!current && (
+                {connected && <ImportLocal onFinish={onFinish} />}
+                {!current && !connected && (
                   <Button kind="link" title="Explorar com exemplos" onPress={() => create(true)} />
                 )}
               </View>
               <Typography center variant="small" style={styles.note}>
-                Os dados ficam neste aparelho. Quem abrir o Mimo pode trocar de perfil sem senha.
+                {connected
+                  ? 'Dados salvos no PostgreSQL.'
+                  : 'Modo local. Dados salvos neste aparelho.'}{' '}
+                A troca de usuário é livre e sem senha.
               </Typography>
             </View>
           </ScrollView>

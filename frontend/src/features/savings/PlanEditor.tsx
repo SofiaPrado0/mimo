@@ -9,7 +9,7 @@ import { monthLabel } from '@/domain/dates'
 import { createId } from '@/domain/models'
 import { editableAmount, parseCents } from '@/domain/money'
 import { calculateBudget, updateBillReserve } from '@/domain/savings'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { recommendation } from './guidance'
@@ -19,7 +19,7 @@ import { useBudget } from './useBudget'
 export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   const { colors } = useTheme()
   const { month, today, entries, money } = useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch } = useUsers()
   const { plan, budget } = useBudget()
   const [id] = useState(() => plan?.id ?? createId())
   const [name, setName] = useState(plan?.name ?? '')
@@ -37,11 +37,10 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   const preview = calculateBudget(month, today, entries, nextPlan)
   const presets = [5, 10, 20].filter((rate) => Math.floor((budget.income * rate) / 100) > 0)
   const confirmLabel = budget.past ? 'Comparar com a meta' : 'Ativar modo economia'
-  function submit() {
+  async function submit() {
     if (!targetCents) return setError('Informe uma meta entre R$ 0,01 e R$ 9.999.999,99.')
     if (pending === null) return setError('Confira o valor das contas que faltam.')
-    dispatch({ type: 'setPlan', month, plan: nextPlan })
-    onFinish()
+    if (await dispatch({ type: 'setPlan', month, plan: nextPlan })) onFinish()
   }
   return (
     <Sheet title={plan ? 'Editar meta' : 'Modo economia'} onBack={plan ? onFinish : undefined}>

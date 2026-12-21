@@ -41,7 +41,7 @@ function TotalButton({ type }: { type: EntryType }) {
 }
 
 export function BalanceCard() {
-  const { totals, money, hidden, toggleAmounts } = useWorkspace()
+  const { totals, current, money, hidden, toggleAmounts, open } = useWorkspace()
   const { colors } = useTheme()
   const { width, height } = useWindowDimensions()
   const small = width < 365 || height < 720
@@ -50,21 +50,35 @@ export function BalanceCard() {
       <View
         style={[styles.surface, { borderColor: colors.outline, backgroundColor: colors.panel }]}
       >
-        <Banner height={small ? 88 : 104}>
+        <Banner height={small ? 100 : 113}>
           <Tap
             accessibilityLabel={hidden ? 'Mostrar valores' : 'Ocultar valores'}
             onPress={toggleAmounts}
             style={styles.eye}
           >
             <Typography variant="bold" fit>
-              Saldo do mês
+              Saldo de hoje
             </Typography>
             <Icon name={hidden ? 'hidden' : 'eye'} size={19} />
           </Tap>
           <Typography variant="title" fit style={[styles.balance, { fontSize: small ? 26 : 31 }]}>
+            {money(current.balance)}
+          </Typography>
+          <Tap style={styles.link} onPress={() => open({ name: 'balances' })}>
+            <Typography variant="label" color={colors.ink}>
+              Ver saldos
+            </Typography>
+            <Icon name="next" size={14} />
+          </Tap>
+        </Banner>
+        <View style={[styles.month, { borderColor: colors.outline, backgroundColor: colors.soft }]}>
+          <Typography variant="caption" color={colors.ink}>
+            Resultado do mês
+          </Typography>
+          <Typography variant="label" fit>
             {money(totals.balance)}
           </Typography>
-        </Banner>
+        </View>
         <View style={[styles.summary, { borderColor: colors.outline, minHeight: small ? 54 : 66 }]}>
           <TotalButton type="income" />
           <View style={[styles.divider, { backgroundColor: colors.muted }]} />
@@ -79,6 +93,16 @@ const styles = StyleSheet.create({
   shadow: { borderRadius: 25, paddingBottom: 4 },
   surface: { overflow: 'hidden', borderRadius: 24, borderWidth: 2 },
   eye: { flexDirection: 'row', gap: 9, minHeight: 26 },
+  link: { flexDirection: 'row', gap: 4, minHeight: 24 },
+  month: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 4,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderTopWidth: 1.5,
+  },
   balance: { letterSpacing: -0.9, width: '100%' },
   summary: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1.5 },
   divider: { height: '58%', width: 1, opacity: 0.65 },

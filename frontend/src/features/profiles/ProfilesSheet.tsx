@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
 import { isNameTaken } from '@/domain/text'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { themes } from '@/theme/themes'
@@ -14,19 +14,17 @@ import { Avatar } from './Avatar'
 
 export function ProfilesSheet() {
   const { profile, createProfile, close } = useWorkspace()
-  const { family, dispatch } = useFamily()
+  const { users, dispatch } = useUsers()
   const { colors } = useTheme()
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(profile.name)
   const [error, setError] = useState('')
 
-  function rename() {
+  async function rename() {
     const clean = name.trim().replace(/\s+/g, ' ')
     if (!clean) return setError('Informe um nome ou apelido.')
-    if (isNameTaken(family.profiles, clean, profile.id))
-      return setError('Esse nome já está em uso.')
-    dispatch({ type: 'renameProfile', name: clean })
-    close()
+    if (isNameTaken(users.profiles, clean, profile.id)) return setError('Esse nome já está em uso.')
+    if (await dispatch({ type: 'renameProfile', name: clean })) close()
   }
 
   if (editing)
@@ -45,17 +43,16 @@ export function ProfilesSheet() {
     )
 
   return (
-    <Sheet title="Perfis da família">
+    <Sheet title="Usuários">
       <Typography>Você está usando o perfil de {profile.name}.</Typography>
       <View style={styles.list}>
-        {family.profiles.map((person) => {
+        {users.profiles.map((person) => {
           const active = person.id === profile.id
           return (
             <Tap
               key={person.id}
-              onPress={() => {
-                close()
-                dispatch({ type: 'selectProfile', id: person.id })
+              onPress={async () => {
+                if (await dispatch({ type: 'selectProfile', id: person.id })) close()
               }}
               accessibilityLabel={person.name}
               accessibilityState={{ selected: active }}
@@ -82,8 +79,8 @@ export function ProfilesSheet() {
       <Button title="Criar outro perfil" icon="plus" onPress={createProfile} />
       <Button title="Alterar meu nome" icon="edit" kind="link" onPress={() => setEditing(true)} />
       <Typography variant="caption">
-        Cada perfil tem seus próprios cartões, lançamentos, tema e metas. Todos podem trocar de
-        perfil sem senha neste aparelho.
+        Cada usuário tem seus próprios saldos, cartões, lançamentos e metas. A troca de usuário é
+        livre e sem senha.
       </Typography>
     </Sheet>
   )

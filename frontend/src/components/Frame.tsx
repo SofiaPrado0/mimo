@@ -3,13 +3,13 @@ import { Image, Platform, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useTheme } from '@/theme/ThemeProvider'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { Typography } from './Typography'
 import { useFrameLayout } from './useFrameLayout'
 
 export function Frame({ children }: PropsWithChildren) {
   const { id, art, colors, dark } = useTheme()
-  const { warning } = useFamily()
+  const { warning } = useUsers()
   const { wide, frame } = useFrameLayout()
   const web = Platform.OS === 'web'
   const gingham = web && wide && (id === 'kitty' || id === 'snoopy')

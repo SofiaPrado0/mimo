@@ -1,68 +1,104 @@
 import { useState } from 'react'
-import { categories, type CategoryId, type EntryType } from '@/domain/categories'
+import { categories, type CategoryId } from '@/domain/categories'
 import { defaultDay, monthOf } from '@/domain/dates'
-import { createId, type Transaction } from '@/domain/models'
+import { movementType, validateEntry } from '@/domain/ledger'
+import {
+  createId,
+  walletId,
+  type MovementType,
+  type PaymentMethod,
+  type Transaction,
+} from '@/domain/models'
 import { editableAmount, parseCents } from '@/domain/money'
 import type { TransactionRoute } from '@/navigation/routes'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 
 export function useTransactionForm(route: TransactionRoute) {
-  const { profile, month, filters, tab, today, changeMonth, navigate, showCard, close } =
+  const { profile, month, filters, tab, today, changeMonth, navigate, showCard, close, card } =
     useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch, saving } = useUsers()
   const { entry } = route
+  const [id] = useState(() => entry?.id ?? createId())
+  const [type, setType] = useState<MovementType>(
+    entry ? movementType(entry) : (route.type ?? 'expense'),
+  )
+  const incoming = type === 'income'
+  const transfer = type === 'transfer'
   const [description, setDescription] = useState(entry?.description ?? '')
   const [value, setValue] = useState(entry ? editableAmount(entry.amountCents) : '')
   const [date, setDate] = useState(entry?.date ?? filters.date ?? defaultDay(month, today))
   const [category, setCategory] = useState<CategoryId>(
-    entry?.categoryId ?? (route.type === 'income' ? 'salary' : (filters.category ?? 'food')),
+    entry?.categoryId ?? (incoming ? 'salary' : (filters.category ?? 'food')),
   )
-  const incoming = categories[category].type === 'income'
-  const [payment, setPayment] = useState(
-    entry?.paymentId ?? (incoming ? 'pix' : (route.paymentId ?? 'pix')),
+  const [account, setAccount] = useState(
+    entry?.accountId ?? profile.cards.find((c) => c.id === route.paymentId)?.id ?? walletId,
   )
+  const [method, setMethod] = useState<PaymentMethod | undefined>(
+    entry
+      ? entry.method
+      : route.paymentId === 'cash' || route.paymentId === 'pix'
+        ? route.paymentId
+        : undefined,
+  )
+  const [destination, setDestination] = useState(entry?.destinationId ?? '')
   const [billId, setBillId] = useState(entry?.billPlanId)
   const [error, setError] = useState('')
   const planId = profile.plans[monthOf(date)]?.id
-  const draft: Transaction = {
-    id: entry?.id ?? 'draft',
-    description: description.trim() || (incoming ? categories[category].label : ''),
-    amountCents: parseCents(value) ?? 0,
+  const base = {
+    id,
     date,
-    categoryId: category,
-    paymentId: payment,
-    billPlanId: !incoming && planId === billId ? billId : undefined,
+    accountId: account,
+    amountCents: parseCents(value) ?? 0,
+    description:
+      description.trim() ||
+      (transfer ? 'Transferência' : incoming ? categories[category].label : ''),
   }
+  const draft: Transaction = transfer
+    ? { ...base, destinationId: destination }
+    : {
+        ...base,
+        categoryId: category,
+        method,
+        billPlanId: !incoming && planId === billId ? billId : undefined,
+      }
 
-  function switchType(next: EntryType) {
-    if (next === categories[category].type) return
+  function switchType(next: MovementType) {
+    if (next === type) return
+    setType(next)
     setCategory(next === 'income' ? 'salary' : 'food')
-    setPayment(next === 'income' ? 'pix' : (route.paymentId ?? 'pix'))
     setBillId(undefined)
     setError('')
   }
 
-  function save() {
-    if (!draft.amountCents) return setError('Digite um valor entre R$ 0,01 e R$ 9.999.999,99.')
-    if (!draft.description) return setError('Preencha a descrição.')
-    dispatch({ type: 'saveTransaction', transaction: { ...draft, id: entry?.id ?? createId() } })
+  function changeAccount(next: string) {
+    if (next === destination) setDestination(account)
+    setAccount(next)
+  }
+
+  async function save() {
+    const issue = validateEntry(draft, profile.cards)
+    if (issue) return setError(issue)
+    setError('')
+    if (!(await dispatch({ type: 'saveTransaction', transaction: draft }))) return
     changeMonth(monthOf(date))
     if (tab === 'cards') {
-      if (profile.cards.some((card) => card.id === payment)) {
-        showCard(payment)
-      } else navigate('home')
-    } else if (tab === 'stats' && incoming) navigate('home')
+      const selectedId = transfer && card?.id === destination ? destination : account
+      if (selectedId !== walletId) showCard(selectedId)
+      else if (transfer) showCard(destination)
+      else navigate('home')
+    } else if (tab === 'stats' && (incoming || transfer)) navigate('home')
     else if (tab === 'list' && filters.date === date) navigate('list', { date })
   }
 
-  function remove() {
-    if (entry) dispatch({ type: 'removeTransaction', id: entry.id })
-    close()
+  async function remove() {
+    if (entry && (await dispatch({ type: 'removeTransaction', id: entry.id }))) close()
   }
 
   return {
     draft,
+    type,
+    transfer,
     incoming,
     description,
     setDescription,
@@ -72,11 +108,16 @@ export function useTransactionForm(route: TransactionRoute) {
     setDate,
     category,
     setCategory,
-    payment,
-    setPayment,
+    account,
+    changeAccount,
+    method,
+    setMethod,
+    destination,
+    setDestination,
     error,
     switchType,
     save,
+    saving,
     remove,
     toggleBill: () => setBillId(billId === planId ? undefined : planId),
   }

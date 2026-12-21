@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Button } from '@/components/Button'
 import { ConfirmSheet } from '@/components/ConfirmSheet'
-import { Field, ErrorMessage } from '@/components/Fields'
+import { Field, ErrorMessage, AmountField } from '@/components/Fields'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
 import { styleIds, type CardStyleId } from '@/domain/cardStyles'
 import { createId, type Card } from '@/domain/models'
+import { editableAmount, parseCents } from '@/domain/money'
+import { removalError } from '@/domain/ledger'
 import { isNameTaken } from '@/domain/text'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { cardStyles } from '@/theme/cardStyles'
 import { BankCard } from './BankCard'
@@ -38,9 +40,12 @@ function Gallery({
 
 export function CardEditorSheet({ card }: { card?: Card }) {
   const { profile, showCard, close } = useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch } = useUsers()
   const [styleId, setStyleId] = useState(card?.styleId)
   const [name, setName] = useState(card?.name ?? '')
+  const [opening, setOpening] = useState(
+    card?.openingCents ? editableAmount(card.openingCents) : '',
+  )
   const [gallery, setGallery] = useState(!card)
   const [removing, setRemoving] = useState(false)
   const [error, setError] = useState('')
@@ -57,7 +62,7 @@ export function CardEditorSheet({ card }: { card?: Card }) {
     setGallery(false)
   }
 
-  function save() {
+  async function save() {
     const trimmed = name.trim()
     if (!trimmed || trimmed.replace(/\D/g, '').length >= 7)
       return setError('Use um apelido curto, sem dados bancários.')
@@ -65,7 +70,10 @@ export function CardEditorSheet({ card }: { card?: Card }) {
       return setError('Escolha outro apelido para diferenciar os cartões.')
     if (!styleId) return
     const id = card?.id ?? createId()
-    dispatch({ type: 'saveCard', card: { id, name: trimmed, styleId } })
+    const openingCents = opening.trim() ? parseCents(opening) : 0
+    if (openingCents === null) return setError('Confira o valor do saldo inicial.')
+    if (!(await dispatch({ type: 'saveCard', card: { id, name: trimmed, styleId, openingCents } })))
+      return
     showCard(id)
   }
 
@@ -75,12 +83,11 @@ export function CardEditorSheet({ card }: { card?: Card }) {
     return (
       <ConfirmSheet
         title="Remover cartão?"
-        message="As compras continuarão no extrato com a indicação “Sem cartão”."
+        message="As entradas e saídas deste cartão passarão para “Sem cartão”. Seu saldo total será mantido."
         action="Remover cartão"
         onCancel={() => setRemoving(false)}
-        onConfirm={() => {
-          dispatch({ type: 'removeCard', id: card.id })
-          close()
+        onConfirm={async () => {
+          if (await dispatch({ type: 'removeCard', id: card.id })) close()
         }}
       />
     )
@@ -103,9 +110,26 @@ export function CardEditorSheet({ card }: { card?: Card }) {
       <Typography variant="caption">
         Use apenas um apelido. Não informe o número do cartão.
       </Typography>
+      <AmountField
+        compact
+        label="Saldo inicial (opcional)"
+        value={opening}
+        onChangeText={setOpening}
+      />
+      <Typography variant="caption">Quanto já havia neste cartão antes dos lançamentos.</Typography>
       <ErrorMessage message={error} />
       <Button title={card ? 'Salvar alterações' : 'Usar este cartão'} onPress={save} />
-      {card && <Button kind="danger" title="Remover cartão" onPress={() => setRemoving(true)} />}
+      {card && (
+        <Button
+          kind="danger"
+          title="Remover cartão"
+          onPress={() => {
+            const reason = removalError(profile, card.id)
+            if (reason) setError(reason)
+            else setRemoving(true)
+          }}
+        />
+      )}
     </Sheet>
   )
 }

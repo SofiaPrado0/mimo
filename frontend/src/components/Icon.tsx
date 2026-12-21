@@ -2,6 +2,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
 import { useTheme } from '@/theme/ThemeProvider'
 
 const shapes = {
+  transfer: <Path d="M3 8h17m-5-5 5 5-5 5M21 16H4m5-5-5 5 5 5" />,
   cal: (
     <>
       <Rect x="3" y="5" width="18" height="16" rx="4" />

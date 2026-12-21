@@ -5,7 +5,7 @@ import { ConfirmSheet } from '@/components/ConfirmSheet'
 import { Sheet } from '@/components/Sheet'
 import { Typography } from '@/components/Typography'
 import { monthLabel } from '@/domain/dates'
-import { useFamily } from '@/state/FamilyProvider'
+import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { BudgetDetails } from './BudgetDetails'
 import { PlanEditor } from './PlanEditor'
@@ -14,7 +14,7 @@ import { useBudget } from './useBudget'
 
 export function SavingsSheet() {
   const { month, close, navigate, open, money } = useWorkspace()
-  const { dispatch } = useFamily()
+  const { dispatch } = useUsers()
   const { plan, budget } = useBudget()
   const [view, setView] = useState<'details' | 'edit' | 'stop'>('details')
   const [expanded, setExpanded] = useState(false)
@@ -30,9 +30,8 @@ export function SavingsSheet() {
         message={`Isso remove a meta e a previsão de contas de ${period} deste perfil. Os lançamentos serão mantidos.`}
         action="Desativar neste mês"
         onCancel={details}
-        onConfirm={() => {
-          dispatch({ type: 'setPlan', month })
-          close()
+        onConfirm={async () => {
+          if (await dispatch({ type: 'setPlan', month })) close()
         }}
       />
     )

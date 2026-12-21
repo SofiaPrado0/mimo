@@ -11,7 +11,8 @@ const salary: Transaction = {
   description: 'Salário',
   amountCents: 100000,
   categoryId: 'salary',
-  paymentId: 'pix',
+  accountId: 'sem_cartao',
+  method: 'pix',
 }
 const bill: Transaction = {
   id: 'bill',
@@ -19,7 +20,8 @@ const bill: Transaction = {
   description: 'Luz',
   amountCents: 10000,
   categoryId: 'home',
-  paymentId: 'pix',
+  accountId: 'sem_cartao',
+  method: 'pix',
   billPlanId: plan.id,
 }
 const coffee: Transaction = {
@@ -28,7 +30,8 @@ const coffee: Transaction = {
   description: 'Café',
   amountCents: 2000,
   categoryId: 'food',
-  paymentId: 'cash',
+  accountId: 'sem_cartao',
+  method: 'cash',
 }
 const budget = (...items: Transaction[]) =>
   calculateBudget('2026-02', today, [salary, ...items], plan)

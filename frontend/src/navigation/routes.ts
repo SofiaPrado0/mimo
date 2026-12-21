@@ -1,17 +1,17 @@
-import type { EntryType } from '@/domain/categories'
-import type { Card, Transaction } from '@/domain/models'
+import type { Card, Transaction, MovementType } from '@/domain/models'
 
 export type Tab = 'home' | 'cards' | 'list' | 'stats'
 
 export type TransactionRoute = {
   name: 'transaction'
   entry?: Transaction
-  type?: EntryType
+  type?: MovementType
   paymentId?: string
 }
 
 export type SheetRoute =
   | TransactionRoute
+  | { name: 'balances' }
   | { name: 'profiles' }
   | { name: 'theme' }
   | { name: 'calendar' }

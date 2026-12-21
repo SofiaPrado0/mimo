@@ -1,23 +1,31 @@
 import type { CardStyleId } from './cardStyles'
-import type { CategoryId } from './categories'
+import type { CategoryId, EntryType } from './categories'
 
 export type ThemeId = 'snoopy' | 'kitty' | 'happy' | 'spider'
+export type PaymentMethod = 'pix' | 'cash'
+export type MovementType = EntryType | 'transfer'
+export const walletId = 'sem_cartao'
 
 export interface Card {
   id: string
   name: string
   styleId: CardStyleId
+  openingCents: number
 }
 
-export interface Transaction {
+interface Movement {
   id: string
   date: string
   description: string
-  categoryId: CategoryId
-  paymentId: string
+  accountId: string
   amountCents: number
-  billPlanId?: string
 }
+
+export type Transaction = Movement &
+  (
+    | { categoryId: CategoryId; method?: PaymentMethod; billPlanId?: string; destinationId?: never }
+    | { categoryId?: never; method?: never; billPlanId?: never; destinationId: string }
+  )
 
 export interface SavingsPlan {
   id: string
@@ -27,6 +35,7 @@ export interface SavingsPlan {
 }
 
 export interface Ledger {
+  openingCents: number
   transactions: Transaction[]
   cards: Card[]
   plans: Partial<Record<string, SavingsPlan>>
@@ -36,9 +45,10 @@ export interface Profile extends Ledger {
   id: string
   name: string
   themeId: ThemeId
+  version?: number
 }
 
-export interface Family {
+export interface UsersState {
   profiles: Profile[]
   activeId: string | null
 }
@@ -48,5 +58,5 @@ export function createId() {
 }
 
 export function emptyLedger(): Ledger {
-  return { transactions: [], cards: [], plans: {} }
+  return { openingCents: 0, transactions: [], cards: [], plans: {} }
 }

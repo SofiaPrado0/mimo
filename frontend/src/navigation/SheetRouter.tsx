@@ -1,3 +1,4 @@
+import { BalancesSheet } from '@/features/home/BalancesSheet'
 import { CalendarSheet } from '@/features/calendar/CalendarSheet'
 import { CardEditorSheet } from '@/features/cards/CardEditorSheet'
 import { ProfilesSheet } from '@/features/profiles/ProfilesSheet'
@@ -10,6 +11,8 @@ export function SheetRouter() {
   const { sheet } = useWorkspace()
   if (!sheet) return null
   switch (sheet.name) {
+    case 'balances':
+      return <BalancesSheet />
     case 'profiles':
       return <ProfilesSheet />
     case 'theme':

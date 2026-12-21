@@ -55,8 +55,8 @@ const december = monthlyEntries(transactions, '2026-12')
 
 test('perfil de exemplo reproduz os totais originais do mês e dos cartões', () => {
   assert.deepEqual(balances(december), { income: 520000, expenses: 235950, balance: 284050 })
-  assert.equal(total(december.filter((t) => t.paymentId === 'purple')), 84290)
-  assert.equal(total(december.filter((t) => t.paymentId === 'black')), 31760)
+  assert.equal(total(december.filter((t) => t.accountId === 'purple')), 84290)
+  assert.equal(total(december.filter((t) => t.accountId === 'black')), 31760)
   assert.equal(monthlyEntries(transactions, '2026-11').length, 5)
   assert.equal(new Set(styleIds).size, 18)
   assert.equal(categoriesFor('income').length, 9)

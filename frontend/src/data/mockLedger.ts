@@ -1,6 +1,6 @@
 import type { CategoryId } from '@/domain/categories'
 import { monthOf, pad, shiftMonth } from '@/domain/dates'
-import type { Ledger, Transaction } from '@/domain/models'
+import { walletId, type Ledger, type Transaction } from '@/domain/models'
 
 export function mockLedger(today: string): Ledger {
   const month = monthOf(today)
@@ -15,13 +15,23 @@ export function mockLedger(today: string): Ledger {
     paymentId: string,
     date: string,
   ): Transaction {
-    return { id, description, amountCents, categoryId, paymentId, date }
+    const method = paymentId === 'pix' || paymentId === 'cash' ? paymentId : undefined
+    return {
+      id,
+      description,
+      amountCents,
+      categoryId,
+      accountId: method ? walletId : paymentId,
+      method,
+      date,
+    }
   }
 
   return {
+    openingCents: 0,
     cards: [
-      { id: 'purple', name: 'Roxinho', styleId: 'purple' },
-      { id: 'black', name: 'Grafite', styleId: 'graphite' },
+      { id: 'purple', name: 'Roxinho', styleId: 'purple', openingCents: 0 },
+      { id: 'black', name: 'Grafite', styleId: 'graphite', openingCents: 0 },
     ],
     plans: {},
     transactions: [

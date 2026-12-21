@@ -1,22 +1,25 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { mockLedger } from '@/data/mockLedger'
-import { familyReducer, initialFamily, type FamilyAction } from '@/domain/family'
+import { usersReducer, initialUsers, type UserAction } from '@/domain/users'
 import { emptyLedger, type Profile } from '@/domain/models'
 
 const alice: Profile = { id: 'alice', name: 'Alice', themeId: 'kitty', ...mockLedger('2026-12-18') }
 const bruno: Profile = { id: 'bruno', name: 'Bruno', themeId: 'happy', ...emptyLedger() }
 
-function apply(...actions: FamilyAction[]) {
-  return actions.reduce(familyReducer, initialFamily)
+function apply(...actions: UserAction[]) {
+  return actions.reduce(usersReducer, initialUsers)
 }
 
 test('trocar de perfil preserva as metas, os cartões e o tema de cada pessoa', () => {
-  const family = apply(
+  const users = apply(
     { type: 'addProfile', profile: alice },
     { type: 'addProfile', profile: bruno },
     { type: 'changeTheme', themeId: 'snoopy' },
-    { type: 'saveCard', card: { id: 'garden', name: 'Flores', styleId: 'garden' } },
+    {
+      type: 'saveCard',
+      card: { id: 'garden', name: 'Flores', styleId: 'garden', openingCents: 0 },
+    },
     { type: 'saveTransaction', transaction: alice.transactions[1] },
     {
       type: 'setPlan',
@@ -25,9 +28,9 @@ test('trocar de perfil preserva as metas, os cartões e o tema de cada pessoa', 
     },
     { type: 'selectProfile', id: 'alice' },
   )
-  assert.equal(family.activeId, alice.id)
-  assert.deepEqual(family.profiles[0], alice)
-  const other = family.profiles[1]
+  assert.equal(users.activeId, alice.id)
+  assert.deepEqual(users.profiles[0], alice)
+  const other = users.profiles[1]
   assert.equal(other.cards[0].name, 'Flores')
   assert.equal(other.transactions.length, 1)
   assert.equal(other.themeId, 'snoopy')
@@ -43,27 +46,53 @@ test('editar não duplica um lançamento e excluir afeta apenas o registro escol
   )
   assert.equal(updated.profiles[0].transactions.length, alice.transactions.length)
   assert.equal(updated.profiles[0].transactions[0].amountCents, 5)
-  const after = familyReducer(updated, { type: 'removeTransaction', id: original.id })
+  const after = usersReducer(updated, { type: 'removeTransaction', id: original.id })
   assert.deepEqual(after.profiles[0].transactions, alice.transactions.slice(1))
 })
 
-test('remover o cartão conserva os gastos, agora sem vínculo', () => {
+test('remover o cartão conserva os lançamentos na conta sem cartão', () => {
   const { profiles } = apply(
     { type: 'addProfile', profile: alice },
     { type: 'removeCard', id: 'purple' },
   )
   assert.equal(profiles[0].cards.length, 1)
   assert.equal(profiles[0].transactions.length, alice.transactions.length)
-  assert.equal(profiles[0].transactions[0].paymentId, 'none')
-  assert.equal(alice.transactions[0].paymentId, 'purple')
+  assert.equal(profiles[0].transactions[0].accountId, 'sem_cartao')
+  assert.equal(alice.transactions[0].accountId, 'purple')
+})
+
+test('transferências e saldos iniciais protegem as contas de uma remoção acidental', () => {
+  const add: UserAction = { type: 'addProfile', profile: alice }
+  const transfer: UserAction = {
+    type: 'saveTransaction',
+    transaction: {
+      id: 't',
+      date: '2026-12-18',
+      description: 'Transferência',
+      amountCents: 123,
+      accountId: 'purple',
+      destinationId: 'black',
+    },
+  }
+  for (const id of ['purple', 'black'])
+    assert.throws(() => apply(add, transfer, { type: 'removeCard', id }), /transferências/)
+  assert.throws(
+    () =>
+      apply(
+        add,
+        { type: 'saveCard', card: { ...alice.cards[0], openingCents: 1 } },
+        { type: 'removeCard', id: 'purple' },
+      ),
+    /saldo inicial/,
+  )
 })
 
 test('limpar exemplos afeta só o perfil em uso e preserva seu nome e tema', () => {
-  const family = apply(
+  const users = apply(
     { type: 'addProfile', profile: bruno },
     { type: 'addProfile', profile: alice },
     { type: 'replaceLedger', ledger: emptyLedger() },
   )
-  assert.deepEqual(family.profiles[0], bruno)
-  assert.deepEqual(family.profiles[1], { ...alice, ...emptyLedger() })
+  assert.deepEqual(users.profiles[0], bruno)
+  assert.deepEqual(users.profiles[1], { ...alice, ...emptyLedger() })
 })

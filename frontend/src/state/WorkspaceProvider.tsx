@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, useState, type PropsWithChildren } from 'react'
 import { monthOf } from '@/domain/dates'
-import { balances, monthlyEntries, type Filters } from '@/domain/ledger'
+import { accountBalances, balances, monthlyEntries, type Filters } from '@/domain/ledger'
 import type { Profile } from '@/domain/models'
 import { formatCents, hideAmount } from '@/domain/money'
 import type { SheetRoute, Tab } from '@/navigation/routes'
@@ -24,6 +24,7 @@ function useWorkspaceState({ profile, createProfile }: Options) {
     () => monthlyEntries(profile.transactions, month),
     [profile.transactions, month],
   )
+  const current = useMemo(() => accountBalances(profile, today), [profile, today])
   const totals = useMemo(() => balances(entries), [entries])
   const card = profile.cards.find((item) => item.id === selectedCardId) ?? profile.cards[0]
 
@@ -56,6 +57,7 @@ function useWorkspaceState({ profile, createProfile }: Options) {
     tab,
     entries,
     totals,
+    current,
     filters,
     card,
     sheet,

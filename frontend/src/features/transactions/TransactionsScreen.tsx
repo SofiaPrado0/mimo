@@ -4,16 +4,19 @@ import { EmptyState } from '@/components/EmptyState'
 import { Field } from '@/components/Fields'
 import { SectionTitle } from '@/components/SectionTitle'
 import { Select, type Choice } from '@/components/Select'
-import { categories, type EntryType } from '@/domain/categories'
+import { walletId, type MovementType } from '@/domain/models'
+import { Typography } from '@/components/Typography'
+import { categories } from '@/domain/categories'
 import { displayDate } from '@/domain/dates'
 import { filterEntries } from '@/domain/ledger'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { TransactionRow } from './TransactionRow'
 
-const types: Choice<EntryType | ''>[] = [
+const types: Choice<MovementType | ''>[] = [
   { value: '', label: 'Todos' },
   { value: 'income', label: 'Entradas' },
   { value: 'expense', label: 'Saídas' },
+  { value: 'transfer', label: 'Transferências' },
 ]
 
 function TransactionFilters() {
@@ -24,11 +27,11 @@ function TransactionFilters() {
       ? displayDate(filters.date)
       : ''
   const payments = [
-    { value: '', label: 'Todas as formas' },
+    { value: '', label: 'Todas as contas' },
     ...profile.cards.map((c) => ({ value: c.id, label: c.name })),
     { value: 'pix', label: 'Pix' },
     { value: 'cash', label: 'Dinheiro' },
-    { value: 'none', label: 'Sem cartão' },
+    { value: walletId, label: 'Sem cartão' },
   ]
   return (
     <View style={styles.filters}>
@@ -42,6 +45,7 @@ function TransactionFilters() {
           />
         )}
       </SectionTitle>
+      <Typography variant="caption">Toque em um lançamento para editar ou excluir.</Typography>
       <Field
         icon="search"
         placeholder="Buscar lançamento"
@@ -50,7 +54,7 @@ function TransactionFilters() {
       />
       <View style={styles.row}>
         <View style={styles.type}>
-          <Select<EntryType | ''>
+          <Select<MovementType | ''>
             compact
             label="Tipo"
             selected={filters.type ?? ''}
@@ -63,7 +67,7 @@ function TransactionFilters() {
         <View style={styles.payment}>
           <Select
             compact
-            label="Forma de pagamento"
+            label="Conta ou forma"
             selected={filters.paymentId ?? ''}
             options={payments}
             onChange={(paymentId) => setFilters({ ...filters, paymentId: paymentId || undefined })}
@@ -85,7 +89,7 @@ export function TransactionsScreen() {
       data={matches}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={<TransactionFilters />}
-      renderItem={({ item }) => <TransactionRow entry={item} />}
+      renderItem={({ item }) => <TransactionRow entry={item} accountId={filters.paymentId} />}
       ListEmptyComponent={
         filtered ? (
           <EmptyState
@@ -112,6 +116,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 24 },
   filters: { gap: 12, marginBottom: 10 },
   row: { flexDirection: 'row', gap: 9 },
-  type: { flex: 2 },
+  type: { flex: 2.6 },
   payment: { flex: 3 },
 })

@@ -5,14 +5,14 @@ import { useFonts } from 'expo-font'
 import { Frame } from '@/components/Frame'
 import { WelcomeScreen } from '@/features/profiles/WelcomeScreen'
 import { Workspace } from '@/navigation/Workspace'
-import { FamilyProvider, useFamily } from '@/state/FamilyProvider'
+import { UsersProvider, useUsers } from '@/state/UsersProvider'
 import { WorkspaceProvider } from '@/state/WorkspaceProvider'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { fonts } from '@/theme/fonts'
 
 function ProfileGate() {
-  const { family } = useFamily()
-  const profile = family.profiles.find((p) => p.id === family.activeId)
+  const { users } = useUsers()
+  const profile = users.profiles.find((p) => p.id === users.activeId)
   const [creating, setCreating] = useState(false)
   if (!profile || creating)
     return <WelcomeScreen current={profile} onFinish={() => setCreating(false)} />
@@ -45,9 +45,9 @@ export default function App() {
     )
   return (
     <SafeAreaProvider>
-      <FamilyProvider>
+      <UsersProvider>
         <ProfileGate />
-      </FamilyProvider>
+      </UsersProvider>
     </SafeAreaProvider>
   )
 }

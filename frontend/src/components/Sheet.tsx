@@ -11,6 +11,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
+import { useUsers } from '@/state/UsersProvider'
+import { ErrorMessage } from './Fields'
 import { CircleButton } from './Button'
 import { Typography } from './Typography'
 import { useFrameLayout } from './useFrameLayout'
@@ -22,10 +24,13 @@ interface SheetProps {
 
 export function Sheet({ title, onBack, children }: PropsWithChildren<SheetProps>) {
   const { colors, dark } = useTheme()
+  const { warning, saving } = useUsers()
   const { close } = useWorkspace()
   const { bottom, top } = useSafeAreaInsets()
   const { wide, sheet } = useFrameLayout()
-  const dismiss = onBack ?? close
+  const dismiss = () => {
+    if (!saving) (onBack ?? close)()
+  }
   return (
     <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={dismiss}>
       <KeyboardAvoidingView
@@ -35,7 +40,7 @@ export function Sheet({ title, onBack, children }: PropsWithChildren<SheetProps>
         <Pressable
           accessibilityLabel="Fechar janela"
           style={StyleSheet.absoluteFill}
-          onPress={close}
+          onPress={() => !saving && close()}
         />
         <View
           style={[
@@ -56,12 +61,22 @@ export function Sheet({ title, onBack, children }: PropsWithChildren<SheetProps>
             ]}
           >
             <View style={styles.head}>
-              {onBack && <CircleButton label="Voltar" icon="prev" size={33} onPress={onBack} />}
+              {onBack && <CircleButton label="Voltar" icon="prev" size={33} onPress={dismiss} />}
               <Typography variant="title" style={styles.title} fit accessibilityRole="header">
                 {title}
               </Typography>
-              <CircleButton label="Fechar" icon="close" size={34} onPress={close} />
+              <CircleButton
+                label="Fechar"
+                icon="close"
+                size={34}
+                onPress={() => !saving && close()}
+              />
             </View>
+            {!!warning && (
+              <View style={{ paddingHorizontal: 18, paddingBottom: 8 }}>
+                <ErrorMessage message={warning} />
+              </View>
+            )}
             <ScrollView
               key={title}
               keyboardShouldPersistTaps="handled"

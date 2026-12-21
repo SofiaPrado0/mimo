@@ -1,5 +1,5 @@
 import { daysInMonth, monthOf } from './dates'
-import { isIncome, total } from './ledger'
+import { isExpense, isIncome, total } from './ledger'
 import type { SavingsPlan, Transaction } from './models'
 
 export function calculateBudget(
@@ -15,7 +15,7 @@ export function calculateBudget(
   const deposits = relevant.filter(isIncome)
   const income = total(deposits.filter((item) => future || item.date <= today))
   const waiting = total(deposits) - income
-  const expenses = relevant.filter((t) => !isIncome(t))
+  const expenses = relevant.filter(isExpense)
   const spent = total(expenses)
   const target = plan?.targetCents ?? 0
   const allocated = plan?.billsCents ?? 0
