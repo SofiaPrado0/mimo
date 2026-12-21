@@ -42,27 +42,32 @@ function TotalButton({ type }: { type: EntryType }) {
 
 export function BalanceCard() {
   const { totals, current, money, hidden, toggleAmounts, open } = useWorkspace()
-  const { colors } = useTheme()
+  const { colors, portrait, balanceHeight } = useTheme()
   const { width, height } = useWindowDimensions()
   const small = width < 365 || height < 720
+  const balance = money(current.balance)
+  const normalSize = small ? 26 : 31
+  const balanceSize = portrait
+    ? Math.min(normalSize, Math.floor((Math.min(width, 380) - 36) / balance.length))
+    : normalSize
   return (
     <View style={[styles.shadow, { backgroundColor: colors.shadow }]}>
       <View
         style={[styles.surface, { borderColor: colors.outline, backgroundColor: colors.panel }]}
       >
-        <Banner height={small ? 100 : 113}>
+        <Banner height={small ? balanceHeight.small : balanceHeight.regular}>
           <Tap
             accessibilityLabel={hidden ? 'Mostrar valores' : 'Ocultar valores'}
             onPress={toggleAmounts}
-            style={styles.eye}
+            style={[styles.eye, portrait && small && { gap: 5 }]}
           >
             <Typography variant="bold" fit>
               Saldo de hoje
             </Typography>
             <Icon name={hidden ? 'hidden' : 'eye'} size={19} />
           </Tap>
-          <Typography variant="title" fit style={[styles.balance, { fontSize: small ? 26 : 31 }]}>
-            {money(current.balance)}
+          <Typography variant="title" fit style={[styles.balance, { fontSize: balanceSize }]}>
+            {balance}
           </Typography>
           <Tap style={styles.link} onPress={() => open({ name: 'balances' })}>
             <Typography variant="label" color={colors.ink}>

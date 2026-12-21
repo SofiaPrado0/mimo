@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Backdrop } from '@/components/Banner'
 import { Button } from '@/components/Button'
 import { AmountField, Field, ErrorMessage } from '@/components/Fields'
 import { Sheet } from '@/components/Sheet'
@@ -13,7 +12,7 @@ import { useUsers } from '@/state/UsersProvider'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
 import { recommendation } from './guidance'
-import { Piggy } from './SavingsLink'
+import { SavingsArt } from './SavingsArt'
 import { useBudget } from './useBudget'
 
 export function PlanEditor({ onFinish }: { onFinish: () => void }) {
@@ -45,10 +44,7 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
   return (
     <Sheet title={plan ? 'Editar meta' : 'Modo economia'} onBack={plan ? onFinish : undefined}>
       <View style={[styles.banner, { backgroundColor: colors.soft, borderColor: colors.shadow }]}>
-        <View style={styles.decoration}>
-          <Backdrop opacity={0.15} />
-        </View>
-        <Piggy size={53} />
+        <SavingsArt size={53} editor />
         <View style={styles.label}>
           <Typography variant="display">{monthLabel(month)}</Typography>
           <Typography variant="small">
@@ -108,7 +104,6 @@ export function PlanEditor({ onFinish }: { onFinish: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  decoration: { position: 'absolute', top: 0, bottom: 0, right: 0, width: '48%' },
   banner: {
     minHeight: 83,
     padding: 12,

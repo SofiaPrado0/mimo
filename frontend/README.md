@@ -56,7 +56,13 @@ Para ver alterações nos dados de exemplo, abra a paleta e selecione **Restaura
 
 Importe [kit-mimo.svg](assets/design/kit-mimo.svg) no Figma. O kit contém a marca, os personagens, as capas, os cartões, as categorias e o cofrinho. Também pode ser salvo pelo menu da paleta.
 
-O app usa as imagens em `assets/themes`, `assets/cards` e `assets/categories`. Para trocar uma arte, exporte a nova versão em PNG com as proporções da original e substitua o arquivo correspondente. Alterar o SVG no Figma não atualiza os PNGs automaticamente. As fontes Fredoka e Nunito e suas licenças estão em `assets/fonts`.
+O app usa as imagens em `assets/themes`, `assets/cards` e `assets/categories`. Para trocar uma arte, exporte a nova versão em PNG com as proporções da original e substitua o arquivo correspondente. Alterar o SVG no Figma não atualiza os PNGs automaticamente. As fontes Fredoka, Nunito e DM Serif Display e suas licenças estão em `assets/fonts`.
+
+### Talitah Sampaio
+
+Selecione **Talitah Sampaio** na criação do perfil ou em **Personalizar**. A foto com fundo transparente veio do material enviado para o projeto. Em [assets/themes/talitah](assets/themes/talitah), o retrato fica separado da estampa, da renda e dos outros elementos da agenda.
+
+Se o app usa a API, atualize o catálogo com `dotnet run --project backend/src/Mimo.Api -- --migrar` na raiz do repositório, com a conexão configurada conforme o [guia da API](../backend/README.md). No modo local, a escolha do tema já fica salva no aparelho.
 
 ## Dados e limites
 

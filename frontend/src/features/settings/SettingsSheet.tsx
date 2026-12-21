@@ -70,11 +70,16 @@ export function SettingsSheet() {
                 },
               ]}
             >
-              <Image
-                source={theme.art.mascot}
-                resizeMode="contain"
-                style={[styles.mascot, { backgroundColor: theme.colors.banner }]}
-              />
+              <View style={[styles.mascot, { backgroundColor: theme.colors.banner }]}>
+                {theme.portrait && (
+                  <Image source={theme.art.scene} resizeMode="cover" style={styles.background} />
+                )}
+                <Image
+                  source={theme.art.mascot}
+                  resizeMode="contain"
+                  style={[styles.background, theme.portrait && { height: '155%' }]}
+                />
+              </View>
               <View style={styles.middle}>
                 <Typography variant="bold" fit>
                   {theme.title}
@@ -122,7 +127,8 @@ export function SettingsSheet() {
 const styles = StyleSheet.create({
   list: { gap: 10 },
   item: { flexDirection: 'row', padding: 9, gap: 13, borderWidth: 1.5, borderRadius: 18 },
-  mascot: { width: 78, height: 57, borderRadius: 12 },
+  mascot: { width: 78, height: 57, borderRadius: 12, overflow: 'hidden' },
+  background: { width: '100%', height: '100%', position: 'absolute', top: 0 },
   middle: { gap: 6, flex: 1 },
   palette: { flexDirection: 'row', gap: 6 },
   dot: { width: 16, height: 16, borderRadius: 10, borderColor: '#321f27', borderWidth: 1 },

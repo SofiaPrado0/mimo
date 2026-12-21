@@ -1,5 +1,5 @@
 import type { ThemeId } from '@/domain/models'
-import { illustrations } from './illustrations'
+import { illustrations, talitahDetails } from './illustrations'
 
 const base = {
   ink: '#331e29',
@@ -25,16 +25,22 @@ type Palette = typeof base
 function makeTheme(id: ThemeId, title: string, palette: Partial<Palette>) {
   const colors = { ...base, ...palette }
   const dark = id === 'spider'
+  const portrait = id === 'talitah'
   return {
     id,
     title,
     art: illustrations[id],
     dark,
+    portrait,
+    savingsIcon: portrait ? talitahDetails.purse : require('../../assets/brand/piggy.png'),
+    titleFont: portrait ? 'DMSerifDisplay' : 'Fredoka',
+    headingFont: portrait ? 'DMSerifItalic' : 'Fredoka',
+    balanceHeight: portrait ? { small: 119, regular: 143 } : { small: 100, regular: 113 },
     colors: {
       ...colors,
       outline: dark ? '#9d2535' : colors.ink,
-      button: dark ? '#d71931' : colors.accent,
-      buttonInk: dark ? '#ffffff' : colors.ink,
+      button: dark ? '#d71931' : portrait ? colors.strong : colors.accent,
+      buttonInk: dark || portrait ? '#ffffff' : colors.ink,
       buttonEdge: dark ? '#ff4955' : colors.ink,
       buttonShadow: dark ? '#7c1423' : colors.ink,
       surfaceEdge: dark ? '#974154' : colors.ink,
@@ -88,6 +94,24 @@ export const themes = {
     peach: '#ff6673',
     cover: '#150f18',
     danger: '#ff8995',
+  }),
+  talitah: makeTheme('talitah', 'Talitah Sampaio', {
+    ink: '#491624',
+    muted: '#795043',
+    accent: '#ffa9a5',
+    strong: '#ac0b29',
+    paper: '#fff9ef',
+    banner: '#ffebce',
+    panel: '#fff8ed',
+    soft: '#fae5d9',
+    shadow: '#d89b78',
+    background: '#f8e6d1',
+    line: '#e6cbbb',
+    green: '#186347',
+    peach: '#f79b92',
+    surface: '#fffcf6',
+    cover: '#fff0df',
+    danger: '#a70d26',
   }),
 } satisfies Record<ThemeId, ReturnType<typeof makeTheme>>
 

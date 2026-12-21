@@ -1,6 +1,7 @@
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
+import { TalitahBanner } from '@/components/TalitahArtwork'
 import { Typography } from '@/components/Typography'
 import { useTheme } from '@/theme/ThemeProvider'
 import type { Theme } from '@/theme/themes'
@@ -15,22 +16,46 @@ export function ThemeTile({ theme, height, onPress }: Props) {
   const compact = useWindowDimensions().width < 365
   const current = useTheme()
   const selected = current.id === theme.id
-  const { colors, art, title } = theme
+  const { colors, art, title, portrait } = theme
   return (
     <Tap
       accessibilityLabel={title}
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.outer, { borderColor: selected ? colors.accent : 'transparent' }]}
+      style={[
+        styles.outer,
+        portrait && { width: '100%' },
+        { borderColor: selected ? colors.accent : 'transparent' },
+      ]}
     >
       <View style={[styles.tile, { backgroundColor: colors.paper, borderColor: colors.outline }]}>
         <View style={[styles.art, { height, backgroundColor: colors.banner }]}>
-          <Image source={art.banner} resizeMode="stretch" style={styles.banner} />
-          <Image
-            source={art.mascot}
-            resizeMode="contain"
-            style={{ height: height * 0.96, width: height * 1.31 }}
-          />
+          {portrait ? (
+            <>
+              <TalitahBanner />
+              <View style={styles.caption}>
+                <Typography
+                  fit
+                  color={colors.strong}
+                  style={{ fontFamily: theme.headingFont, fontSize: compact ? 16 : 20 }}
+                >
+                  {title}
+                </Typography>
+                <Typography fit variant="small" color={colors.ink}>
+                  Sampaio Girls
+                </Typography>
+              </View>
+            </>
+          ) : (
+            <>
+              <Image source={art.banner} resizeMode="stretch" style={styles.banner} />
+              <Image
+                source={art.mascot}
+                resizeMode="contain"
+                style={{ height: height * 0.96, width: height * 1.31 }}
+              />
+            </>
+          )}
           {selected && (
             <View
               style={[styles.tick, { borderColor: colors.ink, backgroundColor: colors.surface }]}
@@ -39,15 +64,17 @@ export function ThemeTile({ theme, height, onPress }: Props) {
             </View>
           )}
         </View>
-        <Typography
-          variant="label"
-          center
-          fit
-          color={colors.ink}
-          style={[styles.name, compact && { fontSize: 12 }]}
-        >
-          {title}
-        </Typography>
+        {!portrait && (
+          <Typography
+            variant="label"
+            center
+            fit
+            color={colors.ink}
+            style={[styles.name, compact && { fontSize: 12 }]}
+          >
+            {title}
+          </Typography>
+        )}
       </View>
     </Tap>
   )
@@ -64,6 +91,13 @@ const styles = StyleSheet.create({
   },
   art: { alignItems: 'center', justifyContent: 'flex-end' },
   banner: { position: 'absolute', width: '100%', height: '100%' },
+  caption: {
+    alignSelf: 'flex-start',
+    marginLeft: '5%',
+    height: '100%',
+    width: '46%',
+    justifyContent: 'center',
+  },
   tick: {
     position: 'absolute',
     width: 22,

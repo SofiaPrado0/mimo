@@ -34,7 +34,7 @@ export function Donut({ segments, total }: Props) {
       >
         <Backdrop chart />
       </View>
-      <Svg width={size} height={size} viewBox="0 0 190 190">
+      <Svg width={size} height={size} viewBox="0 0 190 190" style={styles.chart}>
         {arcs.map((arc) => (
           <Circle
             key={arc.id}
@@ -72,6 +72,7 @@ export function Donut({ segments, total }: Props) {
 
 const styles = StyleSheet.create({
   artwork: { alignItems: 'center', justifyContent: 'center' },
+  chart: { position: 'relative' },
   frame: { position: 'absolute', width: '100%', borderRadius: 26, overflow: 'hidden' },
   label: { position: 'absolute', gap: 3 },
   total: { fontSize: 18 },

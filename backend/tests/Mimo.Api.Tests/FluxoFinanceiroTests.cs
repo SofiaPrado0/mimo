@@ -68,6 +68,16 @@ public class FluxoFinanceiroTests : IAsyncLifetime
             .GetProperty("saldo_centavos").GetInt32();
 
     [BancoFact]
+    public async Task TrocarTemaParaTalitahSampaioPreservaSaldos()
+    {
+        await Enviar(HttpMethod.Put, "", 0, new EditarUsuario(id[..20], "talitah_sampaio", 5000));
+        var leitura = await client.GetFromJsonAsync<JsonElement>(Url);
+        Assert.Equal("talitah_sampaio", leitura.GetProperty("id_tema").GetString());
+        Assert.Equal(5000, Saldo(leitura, "sem_cartao"));
+        Assert.Equal(10000, Saldo(leitura, "a"));
+    }
+
+    [BancoFact]
     public async Task CorrigirEExcluirEntradaESaidaRecalculaSaldosSemDuplicar()
     {
         var receita = new Lancamento("r", data, "Freela", 19005, "entrada", "a", IdCategoria: "freelance", FormaPagamento: "pix");

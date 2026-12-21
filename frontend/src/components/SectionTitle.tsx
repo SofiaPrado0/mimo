@@ -12,7 +12,7 @@ interface Props {
 
 export function SectionTitle({ title, children, large, sticker = 'first' }: Props) {
   const compact = useWindowDimensions().width < 365
-  const { art, colors, id } = useTheme()
+  const { art, colors, id, portrait } = useTheme()
   return (
     <View style={styles.row}>
       <View style={styles.title}>
@@ -30,6 +30,7 @@ export function SectionTitle({ title, children, large, sticker = 'first' }: Prop
             resizeMode="contain"
             style={[
               styles.sticker,
+              portrait && { width: 27, height: 25, borderRadius: 0 },
               compact && { width: 18, height: 18 },
               id === 'happy' && { backgroundColor: colors.banner },
             ]}

@@ -15,6 +15,7 @@ const themes: Record<ThemeId, string> = {
   snoopy: 'snoopy',
   happy: 'happy',
   spider: 'homem_aranha',
+  talitah: 'talitah_sampaio',
 }
 
 const styles: Record<CardStyleId, string> = {

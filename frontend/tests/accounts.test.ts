@@ -12,7 +12,7 @@ import { calculateBudget } from '@/domain/savings'
 import { emptyLedger, walletId, type Profile, type Transaction } from '@/domain/models'
 import { usersReducer } from '@/domain/users'
 import { migrateLocal } from '@/data/legacy'
-import { encodeProfile, decodeProfile } from '@/data/apiCodec'
+import { encodeProfile, decodeProfile, decodeSummary, encodeSettings } from '@/data/apiCodec'
 
 const today = '2026-06-07'
 const profile: Profile = {
@@ -140,6 +140,12 @@ test('migra registros do aparelho, preservando perfis e distinguindo contas de m
   assert.equal(profiles[0].transactions[1].method, 'pix')
   assert.equal(profiles[0].transactions[2].accountId, walletId)
   assert.equal(accountBalances(profiles[0], today).balance, 95)
+})
+
+test('o tema Talitah Sampaio é salvo e recuperado no seletor de perfis', () => {
+  const settings = encodeSettings({ ...profile, themeId: 'talitah' })
+  assert.equal(settings.id_tema, 'talitah_sampaio')
+  assert.equal(decodeSummary({ ...settings, id: profile.id }).themeId, 'talitah')
 })
 
 test('o contrato da API mantém centavos, temas, contas e códigos do catálogo em português', () => {

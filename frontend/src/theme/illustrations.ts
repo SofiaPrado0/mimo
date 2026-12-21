@@ -51,4 +51,22 @@ export const illustrations = {
     header: require('../../assets/themes/spider/header.png'),
     wallpaper: require('../../assets/themes/spider/wallpaper.png'),
   },
+  talitah: {
+    palette: ['#ae0828', '#642938', '#d6a071', '#ffefd8'],
+    mascot: require('../../assets/themes/talitah/talitah.png'),
+    banner: require('../../assets/themes/talitah/banner.png'),
+    scene: require('../../assets/themes/talitah/scene.png'),
+    chart: require('../../assets/themes/talitah/scene.png'),
+    first: require('../../assets/themes/talitah/cherries.png'),
+    second: require('../../assets/themes/talitah/bow.png'),
+    calendar: require('../../assets/themes/talitah/talitah.png'),
+    brand: require('../../assets/themes/talitah/brand.png'),
+    header: require('../../assets/themes/talitah/header.png'),
+    wallpaper: require('../../assets/themes/talitah/wallpaper.png'),
+  },
 } as const
+
+export const talitahDetails = {
+  badge: require('../../assets/themes/talitah/badge.png'),
+  purse: require('../../assets/themes/talitah/purse.png'),
+}

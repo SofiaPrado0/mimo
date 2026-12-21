@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { StatusBar } from 'expo-status-bar'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useUsers } from '@/state/UsersProvider'
+import { TalitahWallpaper } from './TalitahArtwork'
 import { Typography } from './Typography'
 import { useFrameLayout } from './useFrameLayout'
 
@@ -16,7 +17,8 @@ export function Frame({ children }: PropsWithChildren) {
   return (
     <View style={[styles.root, { backgroundColor: colors.background }, gingham && styles.gingham]}>
       <StatusBar style={dark ? 'light' : 'dark'} />
-      {wide && (
+      {wide && id === 'talitah' && <TalitahWallpaper frameWidth={frame.maxWidth} />}
+      {wide && id !== 'talitah' && (
         <Image
           source={art.wallpaper}
           style={styles.wallpaper}

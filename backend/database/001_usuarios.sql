@@ -62,7 +62,8 @@ INSERT INTO mimo.temas (id, nome, ordem) VALUES
     ('snoopy', 'Agenda do Snoopy', 1),
     ('hello_kitty', 'Hello Kitty', 2),
     ('happy', 'Happy', 3),
-    ('homem_aranha', 'Homem-Aranha', 4)
+    ('homem_aranha', 'Homem-Aranha', 4),
+    ('talitah_sampaio', 'Talitah Sampaio', 5)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO mimo.estampas_cartao (id, nome, ordem) VALUES

@@ -2,9 +2,9 @@ import { Text, type TextProps } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
 
 const variants = {
-  title: { fontFamily: 'Fredoka', fontSize: 25, letterSpacing: -0.45 },
-  heading: { fontFamily: 'Fredoka', fontSize: 21, letterSpacing: -0.3 },
-  display: { fontFamily: 'Fredoka', fontSize: 18 },
+  title: { fontSize: 25, letterSpacing: -0.45 },
+  heading: { fontSize: 21, letterSpacing: -0.3 },
+  display: { fontSize: 18 },
   body: { fontFamily: 'Nunito', fontSize: 15 },
   bold: { fontFamily: 'NunitoBold', fontSize: 15 },
   label: { fontFamily: 'NunitoHeavy', fontSize: 14 },
@@ -28,7 +28,7 @@ export function Typography({
   style,
   ...rest
 }: Props) {
-  const { colors } = useTheme()
+  const { colors, titleFont, headingFont } = useTheme()
   const defaultColor = variant === 'caption' || variant === 'small' ? colors.muted : colors.ink
   return (
     <Text
@@ -38,6 +38,8 @@ export function Typography({
       minimumFontScale={0.68}
       style={[
         variants[variant],
+        variant === 'title' && { fontFamily: titleFont },
+        (variant === 'heading' || variant === 'display') && { fontFamily: headingFont },
         { color: color ?? defaultColor, includeFontPadding: false },
         center && { textAlign: 'center' },
         style,

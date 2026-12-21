@@ -1,27 +1,17 @@
-import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
-import { Backdrop } from '@/components/Banner'
+import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Tap } from '@/components/Button'
 import { Icon } from '@/components/Icon'
 import { Typography } from '@/components/Typography'
 import { useWorkspace } from '@/state/WorkspaceProvider'
 import { useTheme } from '@/theme/ThemeProvider'
+import { SavingsArt } from './SavingsArt'
 import { dailySummary } from './guidance'
 import { useBudget } from './useBudget'
-
-export function Piggy({ size = 43 }: { size?: number }) {
-  return (
-    <Image
-      source={require('../../../assets/brand/piggy.png')}
-      resizeMode="contain"
-      style={{ width: size, height: size }}
-    />
-  )
-}
 
 export function SavingsLink() {
   const { width, height } = useWindowDimensions()
   const compact = height < 700
-  const { colors, dark, id } = useTheme()
+  const { colors, dark } = useTheme()
   const { open, money, hidden } = useWorkspace()
   const { budget, plan } = useBudget()
   const goalHint = width < 380 ? 'Defina sua meta mensal' : 'Defina sua meta e planeje os gastos'
@@ -37,14 +27,7 @@ export function SavingsLink() {
         { backgroundColor: dark ? '#29141f' : colors.soft, borderColor: colors.shadow },
       ]}
     >
-      {id === 'kitty' ? (
-        <View style={styles.decoration}>
-          <Backdrop opacity={0.12} />
-        </View>
-      ) : (
-        <Backdrop opacity={dark ? 0.8 : 0.25} />
-      )}
-      <Piggy size={compact ? 35 : 43} />
+      <SavingsArt size={compact ? 35 : 43} />
       <View style={styles.copy}>
         <Typography variant="display" fit>
           {plan?.name || 'Modo economia'}
@@ -77,7 +60,6 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   compact: { minHeight: 55, paddingVertical: 5, paddingHorizontal: 9, gap: 6 },
-  decoration: { position: 'absolute', top: 0, bottom: 0, width: '58%', right: 0 },
   copy: { flex: 1, gap: 2 },
   next: { flexDirection: 'row', alignItems: 'center', gap: 1 },
 })
